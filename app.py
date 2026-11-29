@@ -962,7 +962,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261128-11", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261129-01", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -1092,6 +1092,7 @@ def login():
                 if not member[2]:
                     session['must_change'] = True
                     return redirect(url_for('set_password'))
+                session['pwd_ask'] = True
                 return redirect(url_for('index'))
             _fail_log()
             return render_template('login.html', error='❌ 帳號或密碼錯誤。')
@@ -1140,6 +1141,7 @@ def login():
                     except Exception:
                         pass
                     return redirect(url_for('set_password'))
+                session['pwd_ask'] = True
                 return redirect(url_for('index'))
             _fail_log()
             error = "密碼錯誤！"
@@ -1149,6 +1151,75 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for('login'))
+
+
+def _pwd_rule_error(pwd):
+    """新密碼規則：最少 10 位，含大寫、小寫、數字、符號。回傳錯誤文字或 None。"""
+    p = pwd or ''
+    if len(p) < 10:
+        return '密碼最少 10 個位'
+    if not re.search(r'[A-Z]', p):
+        return '要有最少一個大寫英文字母（A-Z）'
+    if not re.search(r'[a-z]', p):
+        return '要有最少一個小寫英文字母（a-z）'
+    if not re.search(r'\d', p):
+        return '要有最少一個數字（0-9）'
+    if not re.search(r'[^A-Za-z0-9]', p):
+        return '要有最少一個符號（例如 ! @ # $ % & *）'
+    return None
+
+
+@app.route('/api/my_password', methods=['POST'])
+def my_password():
+    """自助改密碼：驗證舊密碼 + 新密碼規則（10 位、大小寫、數字、符號）。"""
+    if not session.get('logged_in'):
+        return jsonify({'status': 'error', 'message': '請先登入'}), 401
+    data = request.json or {}
+    old = (data.get('old') or '')
+    new = (data.get('new') or '')
+    name = session.get('user_name') or ''
+    role = session.get('role') or 'staff'
+
+    err = _pwd_rule_error(new)
+    if err:
+        return jsonify({'status': 'error', 'message': '❌ ' + err + '。', 'rule': True})
+
+    conn = None
+    try:
+        conn = get_db_connection()
+        c = conn.cursor()
+        if role == 'admin' and name == '管理員':
+            # 管理員密碼存在 app_settings
+            cur = get_setting('admin_password', ADMIN_PASSWORD) or ADMIN_PASSWORD
+            if old != cur:
+                return jsonify({'status': 'error', 'message': '❌ 舊密碼不正確。'})
+            if not set_setting('admin_password', new):
+                return jsonify({'status': 'error', 'message': '❌ 儲存失敗，請稍後再試。'})
+            bump_epoch('admin')
+            session['epoch'] = get_epoch('admin', force=True)
+        else:
+            c.execute("SELECT COALESCE(password,'') FROM members WHERE name = %s LIMIT 1", (name,))
+            row = c.fetchone()
+            if not row:
+                return jsonify({'status': 'error', 'message': '❌ 找不到帳號。'})
+            if old != (row[0] or ''):
+                return jsonify({'status': 'error', 'message': '❌ 舊密碼不正確。'})
+            c.execute("UPDATE members SET password = %s, pwd_changed = TRUE WHERE name = %s", (new, name))
+            conn.commit()
+            bump_epoch(role)
+            session['epoch'] = get_epoch(role, force=True)
+        try:
+            log_action('更改密碼', '自助改密碼：%s' % name)
+        except Exception:
+            pass
+        return jsonify({'status': 'success', 'message': '✅ 密碼已更新。'})
+    except Exception as e:
+        if conn:
+            try: conn.rollback()
+            except Exception: pass
+        return jsonify({'status': 'error', 'message': '❌ 儲存失敗：' + str(e)})
+    finally:
+        if conn: release_db_connection(conn)
 
 
 @app.route('/set_password', methods=['GET', 'POST'])
@@ -1164,6 +1235,8 @@ def set_password():
         p2 = (request.form.get('p2') or '').strip()
         if len(p1) < 8:
             error = '新密碼最少 8 個字元'
+        elif _pwd_rule_error(p1):
+            error = _pwd_rule_error(p1)
         elif p1 != p2:
             error = '兩次輸入嘅新密碼不一致'
         elif p1.upper().startswith('BS') or p1 == 'BS2026':
@@ -6540,7 +6613,8 @@ def inventory_delete():
 def index():
     # 將是否為管理員的狀態傳給前端
     is_admin = (session.get('role') == 'admin')
-    return render_template('index.html', is_admin=is_admin, user_name=session.get('user_name', ''))
+    return render_template('index.html', is_admin=is_admin, user_name=session.get('user_name', ''),
+                           pwd_ask=bool(session.pop('pwd_ask', False)))
 
 # 所有函數定義完成後才做資料表遷移（backfill 需要 _record_items）
 ensure_shift_items()
