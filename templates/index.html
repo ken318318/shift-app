@@ -1486,7 +1486,7 @@ function setSubmitting(on) {
                     if (x && x.code) SUNDAY_BIND[String(x.code).toUpperCase()] = { g: x.g || '', d: x.d || '',
                         sg: x.sg || '待處理', sd: x.sd || '待處理' };
                 });
-                // 草稿有存椬況選擇 → 立即重畫，免得用戶以為要重新揀
+                // 草稿有存椅況選擇 → 立即重畫，免得用戶以為要重新揀
                 try { renderSundayRows(); } catch (e) {}
             }
             setDet('lux', !d.skipLux);
@@ -4796,7 +4796,7 @@ items: collectItems(),
                 if (_cm && _cm.counts) {
                     var ct = _cm.counts;
                     var gb = ct.guest_bad || 0;
-                    var _cs = '【本班椬況】壞DLR ' + (ct.dlr_bad || 0) + ' 張、待處理客椬 ' + gb + ' 台（' + (gb * 5) + ' 張）、spare ' + (ct.spare || 0) + ' 張。';
+                    var _cs = '【本班椅況】壞DLR ' + (ct.dlr_bad || 0) + ' 張、待處理客椅 ' + gb + ' 台（' + (gb * 5) + ' 張）、spare ' + (ct.spare || 0) + ' 張。';
                     data.note = (data.note ? data.note + '\n\n' : '') + _cs;
                 }
             } catch (e) {}
@@ -8384,7 +8384,7 @@ items: collectItems(),
                 <b style="font-size:15px; color:#1a237e;">📋 Spare Dealer Chair</b>
                 <button onclick="document.getElementById('spare-box').style.display='none'" style="border:none; background:#eee; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:bold;">✖ 關閉</button>
             </div>
-            <div id="spare-msg" style="font-size:12px; color:#666; margin-bottom:6px;">（停運而且 DLR 完好嘅椬）</div>
+            <div id="spare-msg" style="font-size:12px; color:#666; margin-bottom:6px;">（停運而且 DLR 完好嘅椅）</div>
             <div id="spare-sheet" style="overflow-x:auto;"></div>
             <div style="display:flex; gap:8px; margin-top:10px;">
                 <button onclick="spareImage()" style="flex:1; padding:11px; border:none; border-radius:8px; background:#1565c0; color:#fff; font-size:13px; font-weight:bold; cursor:pointer;">🖼️ 存為圖片</button>
