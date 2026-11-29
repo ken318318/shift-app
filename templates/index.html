@@ -1430,6 +1430,8 @@ function setSubmitting(on) {
                     if (x && x.code) SUNDAY_BIND[String(x.code).toUpperCase()] = { g: x.g || '', d: x.d || '',
                         sg: x.sg || '待處理', sd: x.sd || '待處理' };
                 });
+                // 草稿有存椬況選擇 → 立即重畫，免得用戶以為要重新揀
+                try { renderSundayRows(); } catch (e) {}
             }
             setDet('lux', !d.skipLux);
             if (!d.skipLux) {
