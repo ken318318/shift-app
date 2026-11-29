@@ -979,7 +979,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-11", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-12", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -6556,7 +6556,7 @@ def _inv_zone_for_loc(loc, current='WH'):
     s = (loc or '').strip()
     if not s:
         return current
-    if re.match(r'^CP\s*\d{1,2}$', s, re.I) or s.startswith('白板後'):
+    if re.match(r'^CP\s*[A-Z]?\s*\d{1,2}$', s, re.I) or s.startswith('白板後'):
         return 'CP'
     if re.match(r'^[A-Z]\s*\d{1,2}$', s, re.I):
         return 'WH'
