@@ -1098,7 +1098,8 @@
                     try { return new URL(s.src, location.href).origin !== location.origin; } catch (e) { return true; }
                 });
                 const inlineN = Array.from(document.scripts).filter(function (s) { return !s.src; }).length;
-                if (bad.length || inlineN > 3) {
+                // 注意：此數字要配合 index.html 實際內嵌 <script> 段數（目前 4 段：主邏輯、安全自檢、列印輔助、密碼功能）
+                if (bad.length || inlineN > 4) {
                     secBanner('⚠️ 頁面出現額外腳本（外來 ' + bad.length + ' 個／內嵌 ' + inlineN + ' 段），可能被注入。請清除瀏覽器網站資料或改用無痕模式。');
                     try {
                         fetch('/api/security_report', {
