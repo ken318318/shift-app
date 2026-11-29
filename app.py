@@ -73,6 +73,8 @@ def ensure_tables():
         c.execute("ALTER TABLE records ADD COLUMN IF NOT EXISTS reviewed_by TEXT")
         c.execute("ALTER TABLE records ADD COLUMN IF NOT EXISTS items JSONB DEFAULT '[]'::jsonb")
         c.execute("ALTER TABLE records ADD COLUMN IF NOT EXISTS soundbar TEXT DEFAULT ''")
+        c.execute("ALTER TABLE records ADD COLUMN IF NOT EXISTS stcheck1 TEXT DEFAULT ''")
+        c.execute("ALTER TABLE records ADD COLUMN IF NOT EXISTS stcheck2 TEXT DEFAULT ''")
         c.execute("ALTER TABLE records ADD COLUMN IF NOT EXISTS firecheck TEXT DEFAULT ''")
         c.execute("ALTER TABLE records ADD COLUMN IF NOT EXISTS firecheck15 TEXT DEFAULT ''")
         c.execute("ALTER TABLE records ADD COLUMN IF NOT EXISTS firecheck30 TEXT DEFAULT ''")
@@ -889,7 +891,7 @@ def security_clean_records():
         conn = get_db_connection()
         c = conn.cursor()
         rcols = ['name', 'shift', 'lux', 'temp', 'bgm', 'checklist', 'on_duty', 'follower', 'note',
-                 'guest_feedback', 'dlr_feedback', 'layout_side', 'soundbar', 'firecheck15', 'firecheck30',
+                 'guest_feedback', 'dlr_feedback', 'layout_side', 'soundbar', 'stcheck1', 'stcheck2', 'firecheck15', 'firecheck30',
                  'wifi1', 'wifi15']
         fixed = 0
         for col in rcols:
@@ -962,7 +964,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-01", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-02", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -1909,13 +1911,13 @@ def submit():
         now_macau = datetime.datetime.now(pytz.timezone('Asia/Macau'))
         _items = _record_items(data.get('note'), data.get('checklist'))
         c.execute("""INSERT INTO records 
-                     (name, shift, lux, temp, bgm, checklist, status, follower, on_duty, note, lux_issue, temp_issue, db_issue, guest_feedback, dlr_feedback, layout_side, soundbar, firecheck, firecheck15, firecheck30, wifi1, wifi15, shift_day, created_at, items) 
-                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""", 
+                     (name, shift, lux, temp, bgm, checklist, status, follower, on_duty, note, lux_issue, temp_issue, db_issue, guest_feedback, dlr_feedback, layout_side, soundbar, stcheck1, stcheck2, firecheck, firecheck15, firecheck30, wifi1, wifi15, shift_day, created_at, items) 
+                     VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""", 
                   (_clean_text(data.get('name'), 120), _clean_text(data.get('shift'), 40), _clean_text(data.get('lux'), 200), _clean_text(data.get('temp'), 200), _clean_text(data.get('bgm'), 200),
                    _clean_text(data.get('checklist'), 4000), _clean_text(data.get('status'), 200), _clean_text(data.get('follower'), 200), _clean_text(data.get('on_duty'), 500), _clean_text(data.get('note'), 8000),
                    _clean_text(data.get('lux_issue')), _clean_text(data.get('temp_issue')), _clean_text(data.get('db_issue')),
                    _clean_text(data.get('guest_feedback'), 4000), _clean_text(data.get('dlr_feedback'), 4000),
-                   _clean_text(data.get('layout_side'), 200), _clean_text(data.get('soundbar'), 200) or '', _clean_text(data.get('firecheck15') or data.get('firecheck'), 200) or '',
+                   _clean_text(data.get('layout_side'), 200), _clean_text(data.get('soundbar'), 200) or '', _clean_text(data.get('stcheck1'), 40) or '', _clean_text(data.get('stcheck2'), 40) or '', _clean_text(data.get('firecheck15') or data.get('firecheck'), 200) or '',
                    _clean_text(data.get('firecheck15'), 200) or '', _clean_text(data.get('firecheck30'), 200) or '',
                    _clean_text(data.get('wifi1'), 200) or '', _clean_text(data.get('wifi15'), 200) or '',
                    data.get('shift_day') or None,
@@ -1986,14 +1988,14 @@ def overwrite_record():
         c.execute("""UPDATE records SET
                      name=%s, shift=%s, lux=%s, temp=%s, bgm=%s, checklist=%s, status=%s,
                      follower=%s, on_duty=%s, note=%s, lux_issue=%s, temp_issue=%s, db_issue=%s,
-                     guest_feedback=%s, dlr_feedback=%s, layout_side=%s, soundbar=%s, firecheck=%s,
+                     guest_feedback=%s, dlr_feedback=%s, layout_side=%s, soundbar=%s, stcheck1=%s, stcheck2=%s, firecheck=%s,
                      firecheck15=%s, firecheck30=%s, wifi1=%s, wifi15=%s, shift_day=%s, items=%s
                      WHERE id=%s""", 
                   (_clean_text(data.get('name'), 120), _clean_text(data.get('shift'), 40), _clean_text(data.get('lux'), 200), _clean_text(data.get('temp'), 200), _clean_text(data.get('bgm'), 200),
                    _clean_text(data.get('checklist'), 4000), _clean_text(data.get('status'), 200), _clean_text(data.get('follower'), 200), _clean_text(data.get('on_duty'), 500), _clean_text(data.get('note'), 8000),
                    _clean_text(data.get('lux_issue')), _clean_text(data.get('temp_issue')), _clean_text(data.get('db_issue')),
                    _clean_text(data.get('guest_feedback'), 4000), _clean_text(data.get('dlr_feedback'), 4000),
-                   _clean_text(data.get('layout_side'), 200), _clean_text(data.get('soundbar'), 200) or '', _clean_text(data.get('firecheck15') or data.get('firecheck'), 200) or '',
+                   _clean_text(data.get('layout_side'), 200), _clean_text(data.get('soundbar'), 200) or '', _clean_text(data.get('stcheck1'), 40) or '', _clean_text(data.get('stcheck2'), 40) or '', _clean_text(data.get('firecheck15') or data.get('firecheck'), 200) or '',
                    _clean_text(data.get('firecheck15'), 200) or '', _clean_text(data.get('firecheck30'), 200) or '',
                    _clean_text(data.get('wifi1'), 200) or '', _clean_text(data.get('wifi15'), 200) or '', data.get('shift_day') or None,
                    psycopg2.extras.Json(_items), old_id))
@@ -2071,7 +2073,7 @@ def get_records_home():
                             COALESCE(reviewed, FALSE),
                             reviewed_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau',
                             COALESCE(reviewed_by, ''),
-                            items, COALESCE(soundbar, ''), COALESCE(firecheck, ''),
+                            items, COALESCE(soundbar, ''), COALESCE(stcheck1, ''), COALESCE(stcheck2, ''), COALESCE(firecheck, ''),
                             COALESCE(firecheck15, ''), COALESCE(firecheck30, ''),
                             COALESCE(wifi1, ''), COALESCE(wifi15, ''), COALESCE(shift_day, 0),
                             EXTRACT(EPOCH FROM (NOW() - created_at))::int
@@ -2089,13 +2091,15 @@ def get_records_home():
             "reviewed_by": r[20] or '',
             "items": r[21] or [],
             "soundbar": r[22] or '',
-            "firecheck": r[23] or '',
-            "firecheck15": r[24] or '',
-            "firecheck30": r[25] or '',
-            "wifi1": r[26] or '',
-            "wifi15": r[27] or '',
-            "shift_day": r[28] or 0,
-            "age_sec": r[29] if len(r) > 29 else None
+            "stcheck1": r[23] or '',
+            "stcheck2": r[24] or '',
+            "firecheck": r[25] or '',
+            "firecheck15": r[26] or '',
+            "firecheck30": r[27] or '',
+            "wifi1": r[28] or '',
+            "wifi15": r[29] or '',
+            "shift_day": r[30] or 0,
+            "age_sec": r[31] if len(r) > 31 else None
         } for r in rows]
         resp = jsonify({"records": records, "total": total, "limit": limit, "offset": offset})
         resp.headers['Cache-Control'] = 'no-store, max-age=0'
@@ -2121,7 +2125,7 @@ def get_records():
                  COALESCE(reviewed, FALSE),
                  reviewed_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau',
                  COALESCE(reviewed_by, ''),
-                 items, COALESCE(soundbar, ''), COALESCE(firecheck, ''),
+                 items, COALESCE(soundbar, ''), COALESCE(stcheck1, ''), COALESCE(stcheck2, ''), COALESCE(firecheck, ''),
                  COALESCE(firecheck15, ''), COALESCE(firecheck30, ''),
                  COALESCE(wifi1, ''), COALESCE(wifi15, ''), COALESCE(shift_day, 0),
                  EXTRACT(EPOCH FROM (NOW() - created_at))::int
@@ -2145,13 +2149,15 @@ def get_records():
             "reviewed_by": row[20] or '',
             "items": row[21] or [],
             "soundbar": row[22] or '',
-            "firecheck": row[23] or '',
-            "firecheck15": row[24] or '',
-            "firecheck30": row[25] or '',
-            "wifi1": row[26] or '',
-            "wifi15": row[27] or '',
-            "shift_day": row[28] or 0,
-            "age_sec": row[29] if len(row) > 29 else None
+            "stcheck1": row[23] or '',
+            "stcheck2": row[24] or '',
+            "firecheck": row[25] or '',
+            "firecheck15": row[26] or '',
+            "firecheck30": row[27] or '',
+            "wifi1": row[28] or '',
+            "wifi15": row[29] or '',
+            "shift_day": row[30] or 0,
+            "age_sec": row[31] if len(row) > 31 else None
         })
     return jsonify(_strip_tags(records))
 
@@ -2668,7 +2674,7 @@ def build_update_report_xlsx(data_rows):
 # ---------- 完整備份 / 還原 ----------
 _BACKUP_COLUMNS = ['id', 'name', 'shift', 'lux', 'temp', 'bgm', 'checklist', 'status', 'follower',
                    'on_duty', 'note', 'lux_issue', 'temp_issue', 'db_issue', 'guest_feedback',
-                   'dlr_feedback', 'layout_side', 'soundbar', 'firecheck', 'firecheck15', 'firecheck30',
+                   'dlr_feedback', 'layout_side', 'soundbar', 'stcheck1', 'stcheck2', 'firecheck', 'firecheck15', 'firecheck30',
                    'wifi1', 'wifi15', 'shift_day',
                    'reviewed', 'reviewed_at', 'reviewed_by', 'created_at', 'items']
 
@@ -4844,12 +4850,16 @@ def api_monthly_checks():
         c.execute("""
             SELECT
               MAX(CASE WHEN COALESCE(soundbar, '') NOT IN ('', '未檢查', '未檢測') THEN d END) AS sb,
+              MAX(CASE WHEN COALESCE(stcheck1, '') NOT IN ('', '未檢查', '未檢測') THEN d END) AS st1,
+              MAX(CASE WHEN COALESCE(stcheck2, '') NOT IN ('', '未檢查', '未檢測') THEN d END) AS st2,
               MAX(CASE WHEN (COALESCE(firecheck15, '') NOT IN ('', '未檢查', '未檢測')
                              OR COALESCE(firecheck, '') NOT IN ('', '未檢查', '未檢測')) THEN d END) AS f15,
               MAX(CASE WHEN COALESCE(firecheck30, '') NOT IN ('', '未檢查', '未檢測') THEN d END) AS f30,
               MAX(CASE WHEN COALESCE(wifi1, '') NOT IN ('', '未檢查', '未檢測') THEN d END) AS w1,
               MAX(CASE WHEN COALESCE(wifi15, '') NOT IN ('', '未檢查', '未檢測') THEN d END) AS w15,
               MAX(CASE WHEN COALESCE(soundbar, '') IN ('未檢查', '未檢測') THEN d END) AS sb_m,
+              MAX(CASE WHEN COALESCE(stcheck1, '') IN ('未檢查', '未檢測') THEN d END) AS st1_m,
+              MAX(CASE WHEN COALESCE(stcheck2, '') IN ('未檢查', '未檢測') THEN d END) AS st2_m,
               MAX(CASE WHEN COALESCE(firecheck15, '') IN ('未檢查', '未檢測') THEN d END) AS f15_m,
               MAX(CASE WHEN COALESCE(firecheck30, '') IN ('未檢查', '未檢測') THEN d END) AS f30_m,
               MAX(CASE WHEN COALESCE(wifi1, '') IN ('未檢查', '未檢測') THEN d END) AS w1_m,
@@ -4857,6 +4867,8 @@ def api_monthly_checks():
             FROM (
               SELECT (created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau')::date AS d,
                      COALESCE(soundbar, '') AS soundbar,
+                     COALESCE(stcheck1, '') AS stcheck1,
+                     COALESCE(stcheck2, '') AS stcheck2,
                      COALESCE(firecheck15, '') AS firecheck15,
                      COALESCE(firecheck30, '') AS firecheck30,
                      COALESCE(wifi1, '') AS wifi1,
@@ -4866,7 +4878,7 @@ def api_monthly_checks():
             ) x
             WHERE date_trunc('month', x.d) = date_trunc('month', (NOW() AT TIME ZONE 'Asia/Macau')::date)
         """)
-        sb, f15, f30, w1, w15, sb_m, f15_m, f30_m, w1_m, w15_m = c.fetchone()
+        sb, st1, st2, f15, f30, w1, w15, sb_m, st1_m, st2_m, f15_m, f30_m, w1_m, w15_m = c.fetchone()
         def pack(v, miss=None):
             return {'done': bool(v), 'date': str(v) if v else '',
                     'missed': bool(miss), 'missed_date': str(miss) if miss else ''}
@@ -4874,6 +4886,8 @@ def api_monthly_checks():
                     'month': _up_today()[:7],
                     'today': _up_today(),
                         'soundbar': pack(sb, sb_m),
+                        'st1': pack(st1, st1_m),
+                        'st2': pack(st2, st2_m),
                         'fire15': pack(f15, f15_m),
                         'fire30': pack(f30, f30_m),
                     'wifi1': pack(w1, w1_m),
@@ -4886,6 +4900,8 @@ def api_monthly_checks():
         print('monthly_checks Error:', e)
         return jsonify({'status': 'error', 'message': str(e),
                         'soundbar': {'done': False, 'date': ''},
+                        'st1': {'done': False, 'date': ''},
+                        'st2': {'done': False, 'date': ''},
                         'fire15': {'done': False, 'date': ''},
                         'fire30': {'done': False, 'date': ''},
                         'wifi1': {'done': False, 'date': ''},
