@@ -2792,6 +2792,7 @@ async function loadPendingIssues() {
                  + '<input type="checkbox" class="pending-checkbox" data-key="' + htmlEsc(it.key) + '" data-text="' + htmlEsc(it.key) + '" data-done="' + (_done ? '1' : '0') + '"' + (_done ? ' checked' : '') + ' style="width:20px;height:20px;margin-right:10px;">'
                  + '<div style="font-size:13px;color:#d32f2f;flex:1;">'
                  + '<strong>⚠️ ' + htmlEsc(it.display || it.key) + '</strong> '
+                 + (/客櫈|客椅/.test(String(it.display || it.key)) ? '<span style="color:#6a1b9a;font-weight:bold;font-size:11px;">（共 5 張）</span> ' : '')
                  + '<span style="background:' + color + ';color:#fff;padding:2px 6px;border-radius:4px;font-size:11px;white-space:nowrap;display:inline-block;flex:0 0 auto;margin-left:4px;">' + htmlEsc(badge) + '</span>'
                  + (it.note ? '<br><span style="font-size:11px;color:#777;">備註：' + htmlEsc(it.note) + '</span>' : '')
                  + ((it.first_at || it.created_at) ? '<br><span style="font-size:11px;color:#888;">📅 發生日期: ' + htmlEsc(String(it.first_at || it.created_at).slice(0, 10)) + '</span>' : '')
@@ -2830,7 +2831,8 @@ async function loadPendingIssues() {
         let prefixIcon = isDone ? '✅ ' : (isWatch ? '👀 ' : '⚠️ ');
         let displayPrefix = prefixIcon + defaultPrefix; 
         let badgeClass = isDone ? 'status-done' : (isWatch ? 'status-watch' : 'status-pending');
-        return `<div class="issue-data" style="background:${bgColor}; color:${textColor};"><span><strong>${displayPrefix}</strong> ${text}</span><span class="status-badge ${badgeClass}">${displayStatus}</span></div>`;
+        const _q5 = /客櫈|客椅/.test(String(text)) ? ' <span style="color:#6a1b9a;font-weight:bold;">（共 5 張）</span>' : '';
+        return `<div class="issue-data" style="background:${bgColor}; color:${textColor};"><span><strong>${displayPrefix}</strong> ${text}${_q5}</span><span class="status-badge ${badgeClass}">${displayStatus}</span></div>`;
     }
 
     // 由項目文字抽出「類別」：例 [櫈 - 客櫈 - 螺絲鬆動] → 櫈 - 客櫈
@@ -3203,7 +3205,7 @@ async function loadPendingIssues() {
             return '<div style="display:flex; align-items:center; gap:8px; background:' + (isDone ? '#e8f5e9' : '#ffebee') + '; border:1px solid ' + (isDone ? '#c8e6c9' : '#ffcdd2') + '; border-radius:8px; padding:8px; margin:6px 0;">'
                 + '<input type="checkbox" data-key="' + htmlEsc(it.key) + '"' + (isDone ? ' checked' : '') + ' onchange="plistToggle(this)" style="width:19px; height:19px;">'
                 + '<div style="flex:1; min-width:0; font-size:12.5px; color:#333;">'
-                + '<b>' + htmlEsc(it.display || it.key) + '</b>'
+                + '<b>' + htmlEsc(it.display || it.key) + '</b>' + (/客櫈|客椅/.test(String(it.display || it.key)) ? ' <span style="color:#6a1b9a;font-weight:bold;">（共 5 張）</span>' : '')
                 + '<div style="font-size:11px; color:#777; margin-top:2px;">' + (date ? '📅 ' + date + '　' : '') + htmlEsc(it.status || '待處理') + (it.manual ? '　｜手動' : '') + '</div>'
                 + (it.note ? '<div style="font-size:11px; color:#4e342e; margin-top:3px; background:#fff8e1; border:1px solid #ffe082; border-radius:5px; padding:3px 6px;">📝 ' + htmlEsc(it.note) + '</div>' : '')
                 + '<div style="margin-top:5px;"><select data-key="' + htmlEsc(it.key) + '" data-mid="' + htmlEsc(it.manual_id || '') + '" data-old="' + htmlEsc(String(it.status || '待處理')) + '" data-name="' + htmlEsc(it.display || it.key) + '" onchange="plistSetStatus(this)" style="font-size:11.5px; padding:5px 6px; border:1px solid #ccc; border-radius:6px; background:#fff; max-width:190px;">'
@@ -4466,7 +4468,8 @@ function collectItems() {
                     if (sd) layoutSide[t.toUpperCase()] = sd;
                 }
                 let ln = ((locRow.querySelector('.venue-loc-note') || {}).value || '').trim();
-                let vline = `[${cat} - ${prob}] 位置: ${t} [狀態:${status}]`;
+                const _gq = (String(cat).indexOf('客櫈') >= 0 || String(cat).indexOf('客椅') >= 0) ? '（該台客櫈共 5 張）' : '';
+                let vline = `[${cat} - ${prob}] 位置: ${t}${_gq} [狀態:${status}]`;
                 if (ln) vline += ` 備註: ${ln}`;
                 venueIssues.push(vline);
             }); 
@@ -4477,7 +4480,7 @@ function collectItems() {
         if (SHIFT_DAY === 7) {
             Object.keys(SUNDAY_BIND).forEach(function (code) {
                 const b = SUNDAY_BIND[code] || {};
-                if (b.g) venueIssues.push('[櫈 - 客櫈 - ' + b.g + '] 位置: ' + code + ' [狀態:' + (b.sg || '待處理') + ']');
+                if (b.g) venueIssues.push('[櫈 - 客櫈 - ' + b.g + '] 位置: ' + code + '（該台客櫈共 5 張） [狀態:' + (b.sg || '待處理') + ']');
                 if (b.d) venueIssues.push('[櫈 - DLR櫈 - ' + b.d + '] 位置: ' + code + ' [狀態:' + (b.sd || '待處理') + ']');
             });
         }
