@@ -979,7 +979,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-09", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-10", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -6468,10 +6468,10 @@ def chair_map_event():
         log_action('修改活動台', '%s %d 台' % ('加入' if on else '恢復', len(codes)))
     except Exception:
         pass
-        try:
-            _pending_change_add('chair', '%s活動區：%s' % ('加入' if on else '恢復', '、'.join(codes[:15]) + ('…' if len(codes) > 15 else '')))
-        except Exception:
-            pass
+    try:
+        _pending_change_add('chair', '%s活動區：%s' % ('加入' if on else '恢復', '、'.join(codes[:15]) + ('…' if len(codes) > 15 else '')))
+    except Exception:
+        pass
     bust()
     return jsonify({'status': 'success', 'count': len(cur)})
 
