@@ -262,10 +262,13 @@ def set_setting(key, value):
 def log_action(action, detail=""):
     conn = None
     try:
+        _role = session.get('role', 'unknown') or 'unknown'
+        _who = (session.get('user_name') or '').strip()
+        _actor = (_role + '｜' + _who) if _who else _role
         conn = get_db_connection()
         c = conn.cursor()
         c.execute("INSERT INTO audit_logs (actor, action, detail) VALUES (%s, %s, %s)",
-                  (session.get('role', 'unknown'), action, detail))
+                  (_actor, action, detail))
         conn.commit()
     except Exception as e:
         print("寫入稽核紀錄失敗:", e)
@@ -979,7 +982,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-13", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-14", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -3743,7 +3746,8 @@ def audit_logs():
                             to_char(created_at AT TIME ZONE 'Asia/Macau', 'YYYY-MM-DD HH24:MI:SS')
                      FROM audit_logs ORDER BY id DESC LIMIT %s""", (limit,))
         rows = c.fetchall()
-        logs = [{"id": r[0], "actor": r[1], "action": r[2], "detail": r[3],
+        logs = [{"id": r[0], "actor": r[1], "action": r[2],
+                 "detail": ((r[3] or '')[:240] + '…') if len((r[3] or '')) > 240 else (r[3] or ''),
                  "created_at": str(r[4]) if r[4] else None} for r in rows]
         return jsonify({"status": "success", "logs": logs})
     except Exception as e:
