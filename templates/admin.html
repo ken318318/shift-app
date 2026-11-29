@@ -1700,14 +1700,20 @@
             let wrap = document.getElementById('audit-list');
             if (!silent) wrap.innerHTML = '<div class="muted">載入中…</div>';
             try {
-                let data = await (await fetch('/api/audit_logs?limit=100&_t=' + Date.now(), { cache: 'no-store' })).json();
+                let data = await (await fetch('/api/audit_logs?limit=80&_t=' + Date.now(), { cache: 'no-store' })).json();
                 if (data.status !== 'success') { wrap.innerHTML = '<div class="muted">' + (data.message || '讀取失敗') + '</div>'; return; }
                 if (!data.logs || data.logs.length === 0) { wrap.innerHTML = '<div class="empty" style="padding:10px 0;">暫時未有紀錄</div>'; return; }
                 wrap.innerHTML = '<table><thead><tr><th>時間</th><th>身份</th><th>動作</th><th>詳情</th></tr></thead><tbody>'
-                    + data.logs.map(l => '<tr><td style="white-space:nowrap;">' + esc(fmtDateTime(l.created_at)) + '</td>'
-                        + '<td>' + esc(l.actor || '') + '</td>'
-                        + '<td>' + esc(l.action || '') + '</td>'
-                        + '<td style="word-break:break-word;">' + esc(l.detail || '') + '</td></tr>').join('')
+                    + data.logs.map(l => {
+                        const _d = String(l.detail || '');
+                        const _html = _d.length > 120
+                            ? '<details><summary style="cursor:pointer;color:#607d8b;">' + esc(_d.slice(0, 120)) + '…（展開）</summary><div style="margin-top:4px;white-space:pre-wrap;">' + esc(_d) + '</div></details>'
+                            : '<div style="white-space:pre-wrap;">' + esc(_d) + '</div>';
+                        return '<tr><td style="white-space:nowrap;">' + esc(fmtDateTime(l.created_at)) + '</td>'
+                            + '<td style="white-space:nowrap;">' + esc(l.actor || '') + '</td>'
+                            + '<td style="white-space:nowrap;">' + esc(l.action || '') + '</td>'
+                            + '<td style="word-break:break-word;max-width:340px;">' + _html + '</td></tr>';
+                    }).join('')
                     + '</tbody></table>';
             } catch (e) {
                 if (!silent) wrap.innerHTML = '<div class="muted">❌ 讀取失敗</div>';
