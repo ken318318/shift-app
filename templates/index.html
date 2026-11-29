@@ -178,7 +178,7 @@
         }
     </style>
 </head>
-<body data-admin="{{ 'true' if is_admin else 'false' }}" data-user="{{ user_name|e }}">
+<body data-admin="{{ 'true' if is_admin else 'false' }}" data-user="{{ user_name|e }}" data-pwd-ask="{{ 'true' if pwd_ask else 'false' }}">
     <div id="bs-loading" role="status" aria-live="polite">
         <div class="bs-spinner"></div>
         <div class="bs-loading-text">載入中…</div>
@@ -200,6 +200,7 @@
                 <h2 style="margin: 0 0 10px 0; font-size: 22px; text-align: center; padding: 0 42px;">📋 BS歷史交更紀錄</h2>
                 <div style="text-align:center; font-size:10.5px; color:#9e9e9e; margin:-6px 0 8px;">本頁驗證碼 <b id="bs-sig-badge" style="color:#5c6bc0;">------</b>（與對話框細字相同才是真對話框）</div>
                 <button id="btn-admin" onclick="window.location.href='/admin';" title="管理員設定" style="position: absolute; top: 0; right: 0; width: 34px; height: 34px; border: none; border-radius: 10px; background: #e3f2fd; color: #1565c0; font-size: 16px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;">⚙️</button>
+                <button id="btn-pwd" onclick="openPwdBox()" title="更改密碼" style="position: absolute; top: 0; left: 0; width: 34px; height: 34px; border: none; border-radius: 10px; background: #fff3e0; color: #e65100; font-size: 16px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0;">🔑</button>
             </div>
             <div style="display: flex; gap: 6px; align-items: center;">
                 <button onclick="openChairMap()" style="flex:1 1 0; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:#6a1b9a; background:#f3e5f5; padding:8px 4px; border-radius:6px; border:none; cursor:pointer; font-size:12px; font-weight:bold;">🪑 櫈況圖</button>
@@ -8275,5 +8276,83 @@ items: collectItems(),
             <button type="button" onclick="closeDayPicker()" style="width: 100%; margin-top: 14px; padding: 11px; border: none; border-radius: 8px; background: #eceff1; color: #455a64; font-size: 14px; font-weight: bold;">取消</button>
         </div>
     </div>
+    <!-- ===== 更改密碼 ===== -->
+    <div id="pwd-box" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:10030; padding:16px; align-items:center; justify-content:center;">
+        <div style="max-width:400px; width:100%; background:#fff; border-radius:14px; padding:16px; max-height:88vh; overflow-y:auto;">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+                <b style="font-size:15px; color:#1a237e;">🔑 更改密碼</b>
+                <button onclick="pwdClose()" style="border:none; background:#eee; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:bold;">✖ 關閉</button>
+            </div>
+            <div style="font-size:11.5px; color:#666; line-height:1.7; margin-bottom:10px; background:#f5f7ff; border-radius:8px; padding:8px 10px;">
+                新密碼要符合：<br>
+                • 最少 <b>10 個位</b><br>
+                • 最少 1 個<b>大寫</b>（A-Z）＋ 1 個<b>小寫</b>（a-z）<br>
+                • 最少 1 個<b>數字</b>（0-9）<br>
+                • 最少 1 個<b>符號</b>（! @ # $ % &amp; *）<br>
+                例子：<code>Ken@Bs2026x</code>
+            </div>
+            <input id="pwd-old" type="password" placeholder="目前密碼" autocomplete="current-password" style="width:100%; padding:10px; margin-bottom:8px; border:1px solid #ccc; border-radius:8px; box-sizing:border-box; font-size:13px;">
+            <input id="pwd-new1" type="password" placeholder="新密碼（10 位以上）" autocomplete="new-password" style="width:100%; padding:10px; margin-bottom:8px; border:1px solid #ccc; border-radius:8px; box-sizing:border-box; font-size:13px;">
+            <input id="pwd-new2" type="password" placeholder="再輸入一次新密碼" autocomplete="new-password" style="width:100%; padding:10px; margin-bottom:6px; border:1px solid #ccc; border-radius:8px; box-sizing:border-box; font-size:13px;">
+            <div id="pwd-msg" style="min-height:16px; font-size:12px; color:#d32f2f; margin:2px 2px 8px;"></div>
+            <button id="pwd-ok" onclick="pwdSubmit()" style="width:100%; padding:12px; border:none; border-radius:8px; background:#e65100; color:#fff; font-size:14px; font-weight:bold; cursor:pointer;">✅ 確定更改</button>
+        </div>
+    </div>
+
+    <!-- ===== 登入後詢問 ===== -->
+    <div id="pwd-ask-box" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:10031; padding:16px; align-items:center; justify-content:center;">
+        <div style="max-width:360px; width:100%; background:#fff; border-radius:14px; padding:18px;">
+            <div style="font-size:15px; font-weight:bold; color:#1a237e; margin-bottom:8px;">🔑 需要更改密碼嗎？</div>
+            <div style="font-size:12.5px; color:#555; line-height:1.6; margin-bottom:14px;">建議改用只有你自己知道的新密碼（10 位以上，含大小寫、數字、符號）。</div>
+            <button onclick="pwdAskYes()" style="width:100%; padding:12px; border:none; border-radius:8px; background:#e65100; color:#fff; font-size:14px; font-weight:bold; margin-bottom:8px; cursor:pointer;">✏️ 是，現在改</button>
+            <button onclick="pwdAskNo()" style="width:100%; padding:11px; border:none; border-radius:8px; background:#eceff1; color:#455a64; font-size:13px; font-weight:bold; cursor:pointer;">遲些再改</button>
+        </div>
+    </div>
+
+    <script>
+    (function(){
+        function q(id){ return document.getElementById(id); }
+        window.openPwdBox = function(){
+            const b = q('pwd-box'); if(!b) return;
+            const m = q('pwd-msg'); if(m){ m.textContent=''; m.style.color='#d32f2f'; }
+            ['pwd-old','pwd-new1','pwd-new2'].forEach(function(id){ const e=q(id); if(e) e.value=''; });
+            b.style.display = 'flex';
+            const o = q('pwd-old'); if (o) setTimeout(function(){ try{o.focus();}catch(e){} }, 120);
+        };
+        window.pwdClose = function(){ const b = q('pwd-box'); if(b) b.style.display='none'; };
+        window.pwdSubmit = async function(){
+            const oldv = (q('pwd-old')||{}).value || '';
+            const n1 = (q('pwd-new1')||{}).value || '';
+            const n2 = (q('pwd-new2')||{}).value || '';
+            const msg = q('pwd-msg'), btn = q('pwd-ok');
+            const bad = function(t){ if(msg){ msg.style.color='#d32f2f'; msg.textContent = t; } };
+            if (!oldv) return bad('請輸入目前密碼。');
+            if (n1.length < 10) return bad('新密碼最少 10 個位。');
+            if (!/[A-Z]/.test(n1)) return bad('新密碼要有大寫英文字母。');
+            if (!/[a-z]/.test(n1)) return bad('新密碼要有小寫英文字母。');
+            if (!/\d/.test(n1)) return bad('新密碼要有數字。');
+            if (!/[^A-Za-z0-9]/.test(n1)) return bad('新密碼要有符號（例如 ! @ #）。');
+            if (n1 !== n2) return bad('兩次輸入的新密碼不一致。');
+            if (btn){ btn.disabled = true; btn.textContent = '儲存中…'; }
+            try {
+                const r = await fetch('/api/my_password', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ old: oldv, new: n1 }) });
+                const d = await r.json();
+                if (!d || d.status !== 'success'){ bad((d && d.message) || '❌ 更改失敗'); return; }
+                if (msg){ msg.style.color = '#2e7d32'; msg.textContent = '✅ 密碼已更新。'; }
+                setTimeout(function(){ window.pwdClose(); }, 900);
+            } catch(e) { bad('❌ 連線失敗'); }
+            finally { if (btn){ btn.disabled = false; btn.textContent = '✅ 確定更改'; } }
+        };
+        window.pwdAskYes = function(){ const b=q('pwd-ask-box'); if(b) b.style.display='none'; window.openPwdBox(); };
+        window.pwdAskNo = function(){ const b=q('pwd-ask-box'); if(b) b.style.display='none'; };
+        function tryAsk(){
+            if (document.body.getAttribute('data-pwd-ask') === 'true') {
+                setTimeout(function(){ const b=q('pwd-ask-box'); if(b) b.style.display='flex'; }, 700);
+            }
+        }
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tryAsk);
+        else tryAsk();
+    })();
+    </script>
 </body>
 </html>
