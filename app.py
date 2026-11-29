@@ -962,7 +962,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261129-02", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261129-03", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -1062,6 +1062,7 @@ def login():
                     session['user_name'] = '管理員'
                     session['epoch'] = get_epoch('admin', force=True)
                     log_action('登入', '管理員登入｜UA=' + (request.headers.get('User-Agent') or '')[:160])
+                    session['pwd_ask'] = True
                     return redirect(url_for('index'))
                 _fail_log()
                 return render_template('login.html', error='❌ 管理員帳號或密碼錯誤。')
@@ -1104,6 +1105,7 @@ def login():
             session['user_name'] = '管理員'
             session['epoch'] = get_epoch('admin', force=True)
             log_action('登入', '管理員登入｜UA=' + (request.headers.get('User-Agent') or '')[:160])
+            session['pwd_ask'] = True
             return redirect(url_for('index'))
         elif pwd and pwd == staff_pwd:
             # 安全事件後停用共用密碼，改用個人帳號
