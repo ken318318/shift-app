@@ -703,6 +703,7 @@
                     <button class="lr-b-gray" onclick="cmZoomFit()">適合</button>
                 </div>
                 <button class="lr-b-blue" onclick="cmSaveImage()">🖼️ 存為圖片</button>
+                <button class="lr-b-gray" onclick="cmSpareTable()" title="Spare Dealer Chair 例表（按 Hall 分組）">📋 Spare 例表</button>
                 <button id="cm-b-reset" class="lr-b-gray" onclick="cmResetLayout()" style="display:none;">↩️ 還原版面</button>
                 <input type="file" id="cm-file" accept=".xlsx,.xlsm" style="display:none" onchange="cmUploadExcel(this)">
             </div>
@@ -8277,6 +8278,25 @@ items: collectItems(),
             <button type="button" onclick="closeDayPicker()" style="width: 100%; margin-top: 14px; padding: 11px; border: none; border-radius: 8px; background: #eceff1; color: #455a64; font-size: 14px; font-weight: bold;">取消</button>
         </div>
     </div>
+    <!-- ===== Spare Dealer Chair 例表 ===== -->
+    <div id="spare-box" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:10028; padding:12px; align-items:flex-start; justify-content:center; overflow:auto;">
+        <div style="max-width:560px; width:100%; background:#fff; border-radius:14px; padding:12px; margin-top:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                <b style="font-size:15px; color:#1a237e;">📋 Spare Dealer Chair</b>
+                <button onclick="document.getElementById('spare-box').style.display='none'" style="border:none; background:#eee; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:bold;">✖ 關閉</button>
+            </div>
+            <div id="spare-msg" style="font-size:12px; color:#666; margin-bottom:6px;">（停運而且 DLR 完好嘅椬）</div>
+            <div id="spare-sheet" style="overflow-x:auto;"></div>
+            <div style="display:flex; gap:8px; margin-top:10px;">
+                <button onclick="spareImage()" style="flex:1; padding:11px; border:none; border-radius:8px; background:#1565c0; color:#fff; font-size:13px; font-weight:bold; cursor:pointer;">🖼️ 存為圖片</button>
+            </div>
+            <div id="spare-imgbox" style="display:none; margin-top:10px;">
+                <img id="spare-img" style="width:100%; border:1px solid #ddd; border-radius:8px;">
+                <a id="spare-dl" download="Spare Dealer Chair.png" style="display:block; text-align:center; margin-top:8px; font-size:12px; color:#1565c0;">⬇️ 下載圖片</a>
+            </div>
+        </div>
+    </div>
+
     <!-- ===== 更改密碼 ===== -->
     <div id="pwd-box" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:10030; padding:16px; align-items:center; justify-content:center;">
         <div style="max-width:400px; width:100%; background:#fff; border-radius:14px; padding:16px; max-height:88vh; overflow-y:auto;">
@@ -8344,6 +8364,67 @@ items: collectItems(),
             } catch(e) { bad('❌ 連線失敗'); }
             finally { if (btn){ btn.disabled = false; btn.textContent = '✅ 確定更改'; } }
         };
+        // ===== Spare Dealer Chair 例表 =====
+        window.cmSpareTable = async function(){
+            const box=q('spare-box'), sheet=q('spare-sheet'), msg=q('spare-msg');
+            if(!box||!sheet) return;
+            const imgbox=q('spare-imgbox'); if(imgbox) imgbox.style.display='none';
+            box.style.display='flex';
+            sheet.innerHTML = '<div style="padding:20px;text-align:center;color:#999;font-size:13px;">⏳ 讀取中…</div>';
+            try {
+                const r = await fetch('/api/spare_chairs?_t=' + Date.now(), { cache:'no-store' });
+                const d = await r.json();
+                if(!d || d.status !== 'success'){ sheet.innerHTML = '<div style="padding:20px;text-align:center;color:#d32f2f;">❌ 讀取失敗</div>'; return; }
+                const halls = d.halls || {};
+                const keys = ['1','2','3','4','5','6'];
+                const maxN = Math.max.apply(null, keys.map(function(k){ return (halls[k]||[]).length; }).concat([0]));
+                const BD='1px solid #000', BD2='3px solid #000';
+                let h = '<div style="background:#fff;padding:2px;">';
+                h += '<table style="border-collapse:collapse;width:100%;table-layout:fixed;font-family:MSung-Light,PMingLiU,serif;">';
+                h += '<colgroup>' + keys.map(function(){ return '<col style="width:16.66%">'; }).join('') + '</colgroup>';
+                h += '<tr><td colspan="6" style="border:'+BD2+';text-align:center;font-size:19px;font-weight:bold;color:#00B0F0;padding:7px;">' + urEscape(d.label||d.date||'') + '</td></tr>';
+                h += '<tr><td colspan="6" style="border:'+BD2+';background:#99CCFF;text-align:center;font-size:14px;padding:5px;">Spare Dealer Chair</td></tr>';
+                h += '<tr>' + keys.map(function(k,i){
+                    return '<td style="border:'+BD+';background:#D6F8FA;text-align:center;font-size:12px;font-weight:bold;padding:4px;'+(i===0?'border-left:'+BD2+';':'')+(i===5?'border-right:'+BD2+';':'')+'">Hall'+k+'</td>';
+                }).join('') + '</tr>';
+                for(let n=0;n<maxN;n++){
+                    h += '<tr>' + keys.map(function(k,i){
+                        const arr = halls[k]||[]; const v = arr[n]||'';
+                        return '<td style="border:'+BD+';background:#FFE5E5;text-align:center;font-size:12px;padding:3px;height:19px;'+(i===0?'border-left:'+BD2+';':'')+(i===5?'border-right:'+BD2+';':'')+'">' + urEscape(v) + '</td>';
+                    }).join('') + '</tr>';
+                }
+                h += '<tr><td colspan="6" style="border:'+BD2+';text-align:center;font-size:12px;font-weight:bold;padding:5px;">Total ' + (d.total||0) + '</td></tr>';
+                h += '</table></div>';
+                sheet.innerHTML = h;
+                if(msg) msg.innerHTML = '共 <b>' + (d.total||0) + '</b> 張備用莊荷椅（停運而且 DLR 完好）';
+            } catch(e){
+                sheet.innerHTML = '<div style="padding:20px;text-align:center;color:#d32f2f;">❌ 連線失敗</div>';
+            }
+        };
+
+        window.spareImage = function(){
+            const sheet=q('spare-sheet'), msg=q('spare-msg'); if(!sheet) return;
+            const go = function(){
+                try { if (typeof bsLoading === 'function') bsLoading(true,'產生圖片中…',true); } catch(e){}
+                html2canvas(sheet, { backgroundColor:'#ffffff', scale:2, useCORS:true }).then(function(canvas){
+                    try { if (typeof bsLoading === 'function') bsLoading(false); } catch(e){}
+                    const url = canvas.toDataURL('image/png');
+                    const img=q('spare-img'); const a=q('spare-dl'); const box=q('spare-imgbox');
+                    if(img) img.src = url;
+                    if(a){ a.href = url; a.download = 'Spare Dealer Chair.png'; }
+                    if(box) box.style.display = 'block';
+                }).catch(function(){
+                    try { if (typeof bsLoading === 'function') bsLoading(false); } catch(e){}
+                });
+            };
+            if (window.html2canvas) { go(); return; }
+            const s = document.createElement('script');
+            s.src = '/static/html2canvas.min.js';
+            s.onload = go;
+            s.onerror = function(){ if(msg) msg.textContent = '❌ 無法載入圖片組件'; };
+            document.head.appendChild(s);
+        };
+
         window.pwdAskYes = function(){ const b=q('pwd-ask-box'); if(b) b.style.display='none'; window.openPwdBox(); };
         window.pwdAskNo = function(){ const b=q('pwd-ask-box'); if(b) b.style.display='none'; };
         function tryAsk(){
