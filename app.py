@@ -964,7 +964,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-02", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-03", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -1064,7 +1064,8 @@ def login():
                     session['user_name'] = '管理員'
                     session['epoch'] = get_epoch('admin', force=True)
                     log_action('登入', '管理員登入｜UA=' + (request.headers.get('User-Agent') or '')[:160])
-                    session['pwd_ask'] = True
+                    if not _pwd_prompt_off('管理員'):
+                        session['pwd_ask'] = True
                     return redirect(url_for('index'))
                 _fail_log()
                 return render_template('login.html', error='❌ 管理員帳號或密碼錯誤。')
@@ -1095,7 +1096,8 @@ def login():
                 if not member[2]:
                     session['must_change'] = True
                     return redirect(url_for('set_password'))
-                session['pwd_ask'] = True
+                if not _pwd_prompt_off(member[0]):
+                    session['pwd_ask'] = True
                 return redirect(url_for('index'))
             _fail_log()
             return render_template('login.html', error='❌ 帳號或密碼錯誤。')
@@ -1107,7 +1109,8 @@ def login():
             session['user_name'] = '管理員'
             session['epoch'] = get_epoch('admin', force=True)
             log_action('登入', '管理員登入｜UA=' + (request.headers.get('User-Agent') or '')[:160])
-            session['pwd_ask'] = True
+            if not _pwd_prompt_off('管理員'):
+                session['pwd_ask'] = True
             return redirect(url_for('index'))
         elif pwd and pwd == staff_pwd:
             # 安全事件後停用共用密碼，改用個人帳號
@@ -1145,7 +1148,8 @@ def login():
                     except Exception:
                         pass
                     return redirect(url_for('set_password'))
-                session['pwd_ask'] = True
+                if not _pwd_prompt_off(member[0]):
+                    session['pwd_ask'] = True
                 return redirect(url_for('index'))
             _fail_log()
             error = "密碼錯誤！"
@@ -1171,6 +1175,25 @@ def _pwd_rule_error(pwd):
     if not re.search(r'[^A-Za-z0-9]', p):
         return '要有最少一個符號（例如 ! @ # $ % & *）'
     return None
+
+
+def _pwd_prompt_off(name):
+    """用戶揀過「使用現有密碼」→ 以後登入不再彈提示。"""
+    try:
+        return (get_setting('pwd_prompt_off:' + (name or ''), '') or '') == '1'
+    except Exception:
+        return False
+
+
+@app.route('/api/pwd_prompt_off', methods=['POST'])
+def pwd_prompt_off_api():
+    """「使用現有密碼」：以後唔再彈更改密碼提示。"""
+    if not session.get('logged_in'):
+        return jsonify({'status': 'error', 'message': '請先登入'}), 401
+    name = session.get('user_name') or ''
+    if not set_setting('pwd_prompt_off:' + name, '1'):
+        return jsonify({'status': 'error', 'message': '儲存失敗'})
+    return jsonify({'status': 'success'})
 
 
 @app.route('/api/my_password', methods=['POST'])
@@ -1212,6 +1235,10 @@ def my_password():
             bump_epoch(role)
         try:
             log_action('更改密碼', '自助改密碼：%s' % name)
+        except Exception:
+            pass
+        try:
+            set_setting('pwd_prompt_off:' + name, '1')   # 改過密碼 → 以後唔再彈提示
         except Exception:
             pass
         return jsonify({'status': 'success', 'relogin': True,
