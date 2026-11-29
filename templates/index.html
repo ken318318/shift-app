@@ -3205,6 +3205,7 @@ async function loadPendingIssues() {
                 + '<div style="flex:1; min-width:0; font-size:12.5px; color:#333;">'
                 + '<b>' + htmlEsc(it.display || it.key) + '</b>'
                 + '<div style="font-size:11px; color:#777; margin-top:2px;">' + (date ? '📅 ' + date + '　' : '') + htmlEsc(it.status || '待處理') + (it.manual ? '　｜手動' : '') + '</div>'
+                + (it.note ? '<div style="font-size:11px; color:#4e342e; margin-top:3px; background:#fff8e1; border:1px solid #ffe082; border-radius:5px; padding:3px 6px;">📝 ' + htmlEsc(it.note) + '</div>' : '')
                 + '<div style="margin-top:5px;"><select data-key="' + htmlEsc(it.key) + '" data-mid="' + htmlEsc(it.manual_id || '') + '" data-old="' + htmlEsc(String(it.status || '待處理')) + '" data-name="' + htmlEsc(it.display || it.key) + '" onchange="plistSetStatus(this)" style="font-size:11.5px; padding:5px 6px; border:1px solid #ccc; border-radius:6px; background:#fff; max-width:190px;">'
                 + ['待處理', '觀察中', '已通知相關部門跟進', '已 Send mail', '已處理'].map(function (s) {
                     return '<option value="' + htmlEsc(s) + '"' + ((String(it.status || '待處理') === s) ? ' selected' : '') + '>' + htmlEsc(s) + '</option>';
