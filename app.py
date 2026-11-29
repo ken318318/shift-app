@@ -979,7 +979,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-07", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-08", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -1924,6 +1924,8 @@ def pending_changes():
     conn = None
     try:
         last = get_setting('last_change_clear_ts', '') or ''
+        if not last:
+            last = _up_today() + ' 00:00:00'   # 第一次使用：只帶今日改動，唔帶歷史
         conn = get_db_connection()
         c = conn.cursor()
         sql = ("SELECT COALESCE(detail,''), COALESCE(actor,''), "
