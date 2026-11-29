@@ -962,7 +962,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261129-05", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-01", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -1861,6 +1861,42 @@ def _si_write_items(c, record_id, items, source='submit', event_map=None):
         _si_insert(c, record_id, source, key, it2, it2.get('status') or '待處理', _ea, '')
         n += 1
     return n
+
+
+@app.route('/api/draft', methods=['GET', 'POST', 'DELETE'])
+def draft_api():
+    """跨裝置草稿：按登入者儲存（app_settings draft:<name>），微信／Chrome 共用。"""
+    if not session.get('logged_in'):
+        return jsonify({'status': 'error', 'message': '請先登入'}), 401
+    key = 'draft:' + (session.get('user_name') or '')
+    if request.method == 'GET':
+        raw = get_setting(key, '') or ''
+        try:
+            d = json.loads(raw) if raw.strip() else None
+        except Exception:
+            d = None
+        resp = jsonify({'status': 'success', 'draft': d})
+        resp.headers['Cache-Control'] = 'no-store, max-age=0'
+        return resp
+    if request.method == 'DELETE':
+        set_setting(key, '')
+        return jsonify({'status': 'success'})
+    data = request.json or {}
+    d = data.get('draft')
+    if d is None:
+        set_setting(key, '')
+        return jsonify({'status': 'success'})
+    if not isinstance(d, dict):
+        return jsonify({'status': 'error', 'message': '格式錯誤'})
+    try:
+        body = json.dumps(d, ensure_ascii=False)
+    except Exception:
+        return jsonify({'status': 'error', 'message': '格式錯誤'})
+    if len(body) > 200000:
+        return jsonify({'status': 'error', 'message': '草稿太大'})
+    if not set_setting(key, body):
+        return jsonify({'status': 'error', 'message': '儲存失敗'})
+    return jsonify({'status': 'success'})
 
 
 @app.route('/api/submit', methods=['POST'])
