@@ -3488,7 +3488,7 @@ async function loadPendingIssues() {
                         };
                         const _sbOk = !!(_m.soundbar && _m.soundbar.done);
                         const _sbDate = (_m.soundbar && _m.soundbar.date) ? '（' + String(_m.soundbar.date).slice(5) + '）' : '';
-                        rows.push('<div style="display:flex; flex-wrap:nowrap; align-items:center; gap:5px; padding-top:6px; border-top:1px solid #dbe7f5; overflow:hidden;">'
+                        rows.push('<div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px; padding-top:6px; border-top:1px solid #dbe7f5;">'
                             + '<span style="font-weight:bold; white-space:nowrap; font-size:11.5px;">🛠️ 本月檢查：</span>'
                             + (_sbOk ? _chip(true, 'Sound Bar 已檢測') : _chip(false, 'Sound Bar 尚未檢測'))
                             + ((_m.st1 && _m.st1.done) ? _chip(true, 'ST 第1日') : _chip(false, 'ST 第1日'))
@@ -8400,7 +8400,8 @@ items: collectItems(),
             <div style="font-size:15px; font-weight:bold; color:#1a237e; margin-bottom:8px;">🔑 需要更改密碼嗎？</div>
             <div style="font-size:12.5px; color:#555; line-height:1.6; margin-bottom:14px;">建議改用只有你自己知道的新密碼（10 位以上，含大小寫、數字、符號）。</div>
             <button onclick="pwdAskYes()" style="width:100%; padding:12px; border:none; border-radius:8px; background:#e65100; color:#fff; font-size:14px; font-weight:bold; margin-bottom:8px; cursor:pointer;">✏️ 是，現在改</button>
-            <button onclick="pwdAskNo()" style="width:100%; padding:11px; border:none; border-radius:8px; background:#eceff1; color:#455a64; font-size:13px; font-weight:bold; cursor:pointer;">遲些再改</button>
+            <button onclick="pwdAskNo()" style="width:100%; padding:11px; border:none; border-radius:8px; background:#eceff1; color:#455a64; font-size:13px; font-weight:bold; margin-bottom:8px; cursor:pointer;">🕐 稍後再改</button>
+            <button onclick="pwdAskUse()" style="width:100%; padding:11px; border:none; border-radius:8px; background:#fff; color:#546e7a; border:1px solid #cfd8dc; font-size:13px; font-weight:bold; cursor:pointer;">✔️ 使用現有密碼（不再提示）</button>
         </div>
     </div>
 
@@ -8443,6 +8444,7 @@ items: collectItems(),
             const box=q('spare-box'), sheet=q('spare-sheet'), msg=q('spare-msg');
             if(!box||!sheet) return;
             const imgbox=q('spare-imgbox'); if(imgbox) imgbox.style.display='none';
+            sheet.style.display = '';
             box.style.display='flex';
             sheet.innerHTML = '<div style="padding:20px;text-align:center;color:#999;font-size:13px;">⏳ 讀取中…</div>';
             try {
@@ -8464,7 +8466,7 @@ items: collectItems(),
                 for(let n=0;n<maxN;n++){
                     h += '<tr>' + keys.map(function(k,i){
                         const arr = halls[k]||[]; const v = arr[n]||'';
-                        return '<td style="border:'+BD+';background:#FFE5E5;text-align:center;font-size:12px;padding:3px;height:19px;'+(i===0?'border-left:'+BD2+';':'')+(i===5?'border-right:'+BD2+';':'')+'">' + urEscape(v) + '</td>';
+                        return '<td style="border:'+BD+';background:#ffffff;text-align:center;font-size:12px;padding:3px;height:19px;'+(i===0?'border-left:'+BD2+';':'')+(i===5?'border-right:'+BD2+';':'')+'">' + urEscape(v) + '</td>';
                     }).join('') + '</tr>';
                 }
                 h += '<tr><td colspan="6" style="border:'+BD2+';text-align:center;font-size:12px;font-weight:bold;padding:5px;">Total ' + (d.total||0) + '</td></tr>';
@@ -8487,6 +8489,7 @@ items: collectItems(),
                     if(img) img.src = url;
                     if(a){ a.href = url; a.download = 'Spare Dealer Chair.png'; }
                     if(box) box.style.display = 'block';
+                    if(sheet) sheet.style.display = 'none';   // 生成图片后收起表格，只保留图片
                 }).catch(function(){
                     try { if (typeof bsLoading === 'function') bsLoading(false); } catch(e){}
                 });
@@ -8501,6 +8504,10 @@ items: collectItems(),
 
         window.pwdAskYes = function(){ const b=q('pwd-ask-box'); if(b) b.style.display='none'; window.openPwdBox(); };
         window.pwdAskNo = function(){ const b=q('pwd-ask-box'); if(b) b.style.display='none'; };
+        window.pwdAskUse = async function(){
+            try { await fetch('/api/pwd_prompt_off', { method: 'POST' }); } catch (e) {}
+            const b=q('pwd-ask-box'); if(b) b.style.display='none';
+        };
         function tryAsk(){
             if (document.body.getAttribute('data-pwd-ask') === 'true') {
                 setTimeout(function(){ const b=q('pwd-ask-box'); if(b) b.style.display='flex'; }, 700);
