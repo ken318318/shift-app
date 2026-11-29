@@ -962,7 +962,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261129-04", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261129-05", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -5954,8 +5954,11 @@ def spare_chairs():
 
     halls = {i: [] for i in range(1, 7)}
     others = []
+    ev = _chair_event_tables()   # 活動區唔算 spare
     for code, st in status.items():
         if st != '停運':
+            continue
+        if code in ev:
             continue
         b = bad.get(code) or {}
         if b.get('dlr_bad'):
