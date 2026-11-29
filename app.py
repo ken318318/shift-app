@@ -198,6 +198,21 @@ def ensure_tables():
             except Exception: pass
 
 
+def _pending_change_add(kind, text):
+    """記錄椅況／存貨改動，下次交更自動帶出（存 app_settings pending_change_log）。"""
+    try:
+        raw = get_setting('pending_change_log', '') or ''
+        lst = json.loads(raw) if raw.strip() else []
+        if not isinstance(lst, list):
+            lst = []
+        lst.append({'ts': datetime.datetime.now(pytz.timezone('Asia/Macau')).strftime('%Y-%m-%d %H:%M'),
+                    'kind': kind or '', 'text': text or ''})
+        lst = lst[-400:]
+        set_setting('pending_change_log', json.dumps(lst, ensure_ascii=False))
+    except Exception as e:
+        print('pending_change_add failed:', e)
+
+
 def get_setting(key, default=None):
     _now = time.time()
     _hit = _SET_CACHE.get(key)
@@ -964,7 +979,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-06", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-07", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -1892,6 +1907,46 @@ def _si_write_items(c, record_id, items, source='submit', event_map=None):
     return n
 
 
+@app.route('/api/pending_changes', methods=['GET'])
+def pending_changes():
+    """自上次交更以來的系統改動（椬況圖 + 存貨），供新增交更自動帶出。"""
+    if not session.get('logged_in'):
+        return jsonify({'status': 'error', 'message': '請先登入'}), 401
+    chair = []
+    try:
+        raw = get_setting('pending_change_log', '') or ''
+        chair = json.loads(raw) if raw.strip() else []
+        if not isinstance(chair, list):
+            chair = []
+    except Exception:
+        chair = []
+    inv = []
+    conn = None
+    try:
+        last = get_setting('last_change_clear_ts', '') or ''
+        conn = get_db_connection()
+        c = conn.cursor()
+        sql = ("SELECT COALESCE(detail,''), COALESCE(actor,''), "
+               " to_char(created_at AT TIME ZONE 'Asia/Macau','MM-DD HH24:MI') "
+               " FROM inventory_logs")
+        params = []
+        if last:
+            sql += (" WHERE to_char(created_at AT TIME ZONE 'Asia/Macau','YYYY-MM-DD HH24:MI:SS') > %s")
+            params.append(last)
+        sql += " ORDER BY id DESC LIMIT 60"
+        c.execute(sql, params)
+        inv = [{'detail': r[0], 'actor': r[1], 'at': r[2]} for r in c.fetchall()]
+    except Exception as e:
+        print('pending_changes inv failed:', e)
+    finally:
+        if conn:
+            try: release_db_connection(conn)
+            except Exception: pass
+    resp = jsonify({'status': 'success', 'chair': chair, 'inv': inv})
+    resp.headers['Cache-Control'] = 'no-store, max-age=0'
+    return resp
+
+
 @app.route('/api/diag_cols', methods=['GET'])
 def diag_cols():
     """管理員：查時間欄位實際類型（排查時區問題用）。"""
@@ -1994,6 +2049,13 @@ def submit():
         _si_write_reopen(c, _new_rid, data.get('reopen_keys'))
         conn.commit()
         bust()
+        # 交更完成 → 清空「待交更改動」（椬況圖記錄 + 存貨起算點）
+        try:
+            set_setting('pending_change_log', '[]')
+            set_setting('last_change_clear_ts',
+                        datetime.datetime.now(pytz.timezone('Asia/Macau')).strftime('%Y-%m-%d %H:%M:%S'))
+        except Exception:
+            pass
         try:
             _ip = (request.headers.get('X-Forwarded-For') or request.remote_addr or '').split(',')[0].strip()
             log_action('提交交更', 'ID=%s｜角色=%s｜名稱=%s｜班=%s｜UA=%s｜IP=%s'
@@ -6263,6 +6325,10 @@ def chair_map_bulk():
             log_action('櫈況圖批量', '%s %d 台' % (label, n))
         except Exception:
             pass
+        try:
+            _pending_change_add('chair', '%s：%s' % (label, '、'.join(codes[:15]) + ('…' if len(codes) > 15 else '')))
+        except Exception:
+            pass
         return jsonify({'status': 'success', 'count': n,
                         'message': '✅ 已%s %d 台' % (label, n)})
     except Exception as e:
@@ -6389,6 +6455,10 @@ def chair_map_event():
         log_action('修改活動台', '%s %d 台' % ('加入' if on else '恢復', len(codes)))
     except Exception:
         pass
+        try:
+            _pending_change_add('chair', '%s活動區：%s' % ('加入' if on else '恢復', '、'.join(codes[:15]) + ('…' if len(codes) > 15 else '')))
+        except Exception:
+            pass
     bust()
     return jsonify({'status': 'success', 'count': len(cur)})
 
