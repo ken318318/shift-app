@@ -4786,7 +4786,7 @@ items: collectItems(),
                     (_pc.chair || []).forEach(function (x) { if (x && x.text) _auto.push('・' + x.text); });
                     (_pc.inv || []).forEach(function (x) { if (x && x.detail) _auto.push('・[存貨] ' + x.detail); });
                     if (_auto.length) {
-                        data.note = (data.note ? data.note + '\n\n' : '') + '【系統改動】\n' + _auto.join('\n');
+                        data.note = (data.note ? data.note + '\n\n' : '') + '【本班系統變動】\n' + _auto.join('\n');
                     }
                 }
             } catch (e) {}
