@@ -979,7 +979,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-08", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-09", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -1905,6 +1905,17 @@ def _si_write_items(c, record_id, items, source='submit', event_map=None):
         _si_insert(c, record_id, source, key, it2, it2.get('status') or '待處理', _ea, '')
         n += 1
     return n
+
+
+@app.route('/api/pending_changes/clear', methods=['POST'])
+def pending_changes_clear():
+    """管理員：清空「待交更改動」（例如測試資料）。"""
+    if session.get('role') != 'admin':
+        return jsonify({'status': 'error', 'message': '只有管理員可以使用'}), 403
+    set_setting('pending_change_log', '[]')
+    set_setting('last_change_clear_ts',
+                datetime.datetime.now(pytz.timezone('Asia/Macau')).strftime('%Y-%m-%d %H:%M:%S'))
+    return jsonify({'status': 'success', 'message': '已清空待交更改動'})
 
 
 @app.route('/api/pending_changes', methods=['GET'])
