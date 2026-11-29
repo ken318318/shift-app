@@ -4776,10 +4776,12 @@ items: collectItems(),
             return; 
         }
         
-        fetch('/api/pending_changes?_t=' + Date.now(), { cache: 'no-store' })
-        .then(function (r) { return r.json(); })
-        .catch(function () { return null; })
-        .then(function (_pc) {
+        Promise.all([
+            fetch('/api/pending_changes?_t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; }),
+            fetch('/api/chair_map?_t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; })
+        ])
+        .then(function (_res) {
+            var _pc = _res[0], _cm = _res[1];
             try {
                 if (_pc && _pc.status === 'success') {
                     var _auto = [];
@@ -4788,6 +4790,14 @@ items: collectItems(),
                     if (_auto.length) {
                         data.note = (data.note ? data.note + '\n\n' : '') + '【本班系統變動】\n' + _auto.join('\n');
                     }
+                }
+            } catch (e) {}
+            try {
+                if (_cm && _cm.counts) {
+                    var ct = _cm.counts;
+                    var gb = ct.guest_bad || 0;
+                    var _cs = '【本班椬況】壞DLR ' + (ct.dlr_bad || 0) + ' 張、待處理客椬 ' + gb + ' 台（' + (gb * 5) + ' 張）、spare ' + (ct.spare || 0) + ' 張。';
+                    data.note = (data.note ? data.note + '\n\n' : '') + _cs;
                 }
             } catch (e) {}
             return fetch('/api/submit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
