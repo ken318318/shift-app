@@ -962,7 +962,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261129-01", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261129-02", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -1196,7 +1196,6 @@ def my_password():
             if not set_setting('admin_password', new):
                 return jsonify({'status': 'error', 'message': '❌ 儲存失敗，請稍後再試。'})
             bump_epoch('admin')
-            session['epoch'] = get_epoch('admin', force=True)
         else:
             c.execute("SELECT COALESCE(password,'') FROM members WHERE name = %s LIMIT 1", (name,))
             row = c.fetchone()
@@ -1207,12 +1206,12 @@ def my_password():
             c.execute("UPDATE members SET password = %s, pwd_changed = TRUE WHERE name = %s", (new, name))
             conn.commit()
             bump_epoch(role)
-            session['epoch'] = get_epoch(role, force=True)
         try:
             log_action('更改密碼', '自助改密碼：%s' % name)
         except Exception:
             pass
-        return jsonify({'status': 'success', 'message': '✅ 密碼已更新。'})
+        return jsonify({'status': 'success', 'relogin': True,
+                        'message': '✅ 密碼已更新，請用新密碼重新登入。'})
     except Exception as e:
         if conn:
             try: conn.rollback()
