@@ -964,7 +964,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-05", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-06", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -2096,10 +2096,10 @@ def get_records_home():
     where = []
     params = []
     if date_from:
-        where.append("(created_at AT TIME ZONE 'Asia/Macau')::date >= %s")
+        where.append("(created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau')::date >= %s")
         params.append(date_from)
     if date_to:
-        where.append("(created_at AT TIME ZONE 'Asia/Macau')::date <= %s")
+        where.append("(created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau')::date <= %s")
         params.append(date_to)
     if q:
         like = '%' + q + '%'
@@ -2107,7 +2107,7 @@ def get_records_home():
                      " OR COALESCE(lux_issue,'') ILIKE %s OR COALESCE(temp_issue,'') ILIKE %s"
                      " OR COALESCE(db_issue,'') ILIKE %s OR COALESCE(guest_feedback,'') ILIKE %s"
                      " OR COALESCE(dlr_feedback,'') ILIKE %s"
-                     " OR TO_CHAR(created_at AT TIME ZONE 'Asia/Macau', 'YYYY-MM-DD HH24:MI:SS') ILIKE %s)")
+                     " OR TO_CHAR(created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau', 'YYYY-MM-DD HH24:MI:SS') ILIKE %s)")
         params += [like] * 9
 
     sql_where = (' WHERE ' + ' AND '.join(where)) if where else ''
@@ -2121,7 +2121,7 @@ def get_records_home():
 
         c.execute("""SELECT id, name, shift, lux, temp, bgm, checklist, status, follower, note,
                             lux_issue, temp_issue, db_issue, guest_feedback, dlr_feedback, layout_side, on_duty,
-                            created_at AT TIME ZONE 'Asia/Macau',
+                            created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau',
                             COALESCE(reviewed, FALSE),
                             reviewed_at AT TIME ZONE 'Asia/Macau',
                             COALESCE(reviewed_by, ''),
@@ -2173,7 +2173,7 @@ def get_records():
     c = conn.cursor()
     _sql = """SELECT id, name, shift, lux, temp, bgm, checklist, status, follower, note, lux_issue, temp_issue, db_issue,
                  guest_feedback, dlr_feedback, layout_side, on_duty,
-                 created_at AT TIME ZONE 'Asia/Macau',
+                 created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau',
                  COALESCE(reviewed, FALSE),
                  reviewed_at AT TIME ZONE 'Asia/Macau',
                  COALESCE(reviewed_by, ''),
@@ -2984,14 +2984,14 @@ def export_records_file():
                         lux_issue, temp_issue, db_issue, guest_feedback, dlr_feedback,
                         COALESCE(soundbar, ''), COALESCE(firecheck15, ''), COALESCE(firecheck30, ''),
                         COALESCE(wifi1, ''), COALESCE(wifi15, ''),
-                        created_at AT TIME ZONE 'Asia/Macau'
+                        created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau'
                  FROM records WHERE 1=1"""
         params = []
         if date_from:
-            sql += " AND (created_at AT TIME ZONE 'Asia/Macau')::date >= %s"
+            sql += " AND (created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau')::date >= %s"
             params.append(date_from)
         if date_to:
-            sql += " AND (created_at AT TIME ZONE 'Asia/Macau')::date <= %s"
+            sql += " AND (created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau')::date <= %s"
             params.append(date_to)
         sql += " ORDER BY id DESC"
         c.execute(sql, params)
@@ -3960,7 +3960,7 @@ def _up_detect(date_str):
         conn = get_db_connection()
         c = conn.cursor()
         c.execute("""SELECT COALESCE(note, ''),
-                            (created_at AT TIME ZONE 'Asia/Macau')::date,
+                            (created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau')::date,
                             COALESCE(layout_side, ''),
                             COALESCE(checklist, ''),
                             COALESCE(lux_issue, ''),
@@ -3968,7 +3968,7 @@ def _up_detect(date_str):
                             COALESCE(db_issue, '')
                      FROM records
                      WHERE (COALESCE(note, '') <> '' OR COALESCE(checklist, '') <> '')
-                       AND (created_at AT TIME ZONE 'Asia/Macau')::date <= %s
+                       AND (created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau')::date <= %s
                      ORDER BY id ASC""", (date_str,))
         rows = c.fetchall()
         _DBG['rows'] = len(rows)
@@ -4917,7 +4917,7 @@ def api_monthly_checks():
               MAX(CASE WHEN COALESCE(wifi1, '') IN ('未檢查', '未檢測') THEN d END) AS w1_m,
               MAX(CASE WHEN COALESCE(wifi15, '') IN ('未檢查', '未檢測') THEN d END) AS w15_m
             FROM (
-              SELECT (created_at AT TIME ZONE 'Asia/Macau')::date AS d,
+              SELECT (created_at AT TIME ZONE 'UTC' AT TIME ZONE 'Asia/Macau')::date AS d,
                      COALESCE(soundbar, '') AS soundbar,
                      COALESCE(stcheck1, '') AS stcheck1,
                      COALESCE(stcheck2, '') AS stcheck2,
