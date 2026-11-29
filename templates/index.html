@@ -8474,6 +8474,8 @@ items: collectItems(),
                 h += '</table></div>';
                 sheet.innerHTML = h;
                 if(msg) msg.innerHTML = '共 <b>' + (d.total||0) + '</b> 張備用莊荷椅（停運而且 DLR 完好）';
+                // 一按即出圖：渲染完自動截圖（唔需要再按多次）
+                setTimeout(function(){ try { window.spareImage(); } catch(e){} }, 150);
             } catch(e){
                 sheet.innerHTML = '<div style="padding:20px;text-align:center;color:#d32f2f;">❌ 連線失敗</div>';
             }
