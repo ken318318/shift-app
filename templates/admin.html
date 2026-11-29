@@ -483,7 +483,7 @@
                 window.__auditTimer = setInterval(function () {
                     const p = document.getElementById('panel-account');
                     if (p && !p.classList.contains('hide') && !document.hidden) loadAuditLogs(true);
-                }, 15000);
+                }, 30000);
             }
             if (name === 'options') jobs.push(renderOptions());
             if (jobs.length) {
@@ -1703,16 +1703,16 @@
                 let data = await (await fetch('/api/audit_logs?limit=80&_t=' + Date.now(), { cache: 'no-store' })).json();
                 if (data.status !== 'success') { wrap.innerHTML = '<div class="muted">' + (data.message || '讀取失敗') + '</div>'; return; }
                 if (!data.logs || data.logs.length === 0) { wrap.innerHTML = '<div class="empty" style="padding:10px 0;">暫時未有紀錄</div>'; return; }
-                wrap.innerHTML = '<table><thead><tr><th>時間</th><th>身份</th><th>動作</th><th>詳情</th></tr></thead><tbody>'
+                wrap.innerHTML = '<table style="table-layout:fixed;"><colgroup><col style="width:23%"><col style="width:21%"><col style="width:14%"><col style="width:42%"></colgroup><thead><tr><th>時間</th><th>身份</th><th>動作</th><th>詳情</th></tr></thead><tbody>'
                     + data.logs.map(l => {
                         const _d = String(l.detail || '');
                         const _html = _d.length > 120
-                            ? '<details><summary style="cursor:pointer;color:#607d8b;">' + esc(_d.slice(0, 120)) + '…（展開）</summary><div style="margin-top:4px;white-space:pre-wrap;">' + esc(_d) + '</div></details>'
-                            : '<div style="white-space:pre-wrap;">' + esc(_d) + '</div>';
-                        return '<tr><td style="white-space:nowrap;">' + esc(fmtDateTime(l.created_at)) + '</td>'
-                            + '<td style="white-space:nowrap;">' + esc(l.actor || '') + '</td>'
-                            + '<td style="white-space:nowrap;">' + esc(l.action || '') + '</td>'
-                            + '<td style="word-break:break-word;max-width:340px;">' + _html + '</td></tr>';
+                            ? '<details><summary style="cursor:pointer;color:#607d8b;">' + esc(_d.slice(0, 120)) + '…（展開）</summary><div style="margin-top:4px;white-space:pre-wrap;word-break:break-word;">' + esc(_d) + '</div></details>'
+                            : '<div style="white-space:pre-wrap;word-break:break-word;">' + esc(_d) + '</div>';
+                        return '<tr><td style="word-break:break-word;">' + esc(fmtDateTime(l.created_at)) + '</td>'
+                            + '<td style="word-break:break-word;">' + esc(l.actor || '') + '</td>'
+                            + '<td>' + esc(l.action || '') + '</td>'
+                            + '<td>' + _html + '</td></tr>';
                     }).join('')
                     + '</tbody></table>';
             } catch (e) {
