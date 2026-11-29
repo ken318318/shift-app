@@ -979,7 +979,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-12", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-13", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -6794,10 +6794,18 @@ def inventory_move():
                 _new_id = c.fetchone()[0]
                 c.execute("UPDATE inventory_items SET qty=%s, updated_at=NOW(), updated_by=%s WHERE id=%s",
                           (_cur_qty - qty_take, _inv_actor(), iid))
-                _from_lb2 = '82倉' if (_cur_zone or 'WH') == 'WH' else 'CP'
-                _to_lb2 = '82倉' if _zone == 'WH' else 'CP'
+                _from_txt2 = _cur_loc or '未分類'
+                if (_cur_zone or 'WH') == 'WH':
+                    _from_txt2 = '82倉 ' + _from_txt2
+                elif not re.match(r'^CP', _from_txt2, re.I):
+                    _from_txt2 = 'CP ' + _from_txt2
+                _to_txt2 = loc or ''
+                if _zone == 'WH':
+                    _to_txt2 = '82倉 ' + _to_txt2
+                elif not re.match(r'^CP', _to_txt2, re.I):
+                    _to_txt2 = 'CP ' + _to_txt2
                 c.execute("INSERT INTO inventory_logs (item_id, action, detail, actor) VALUES (%s,'move_part',%s,%s)",
-                          (iid, '%s %s：%s 共 %d，搬 %d 去 %s %s（剩 %d）' % (_from_lb2, _name, _cur_loc or '未分類', _cur_qty, qty_take, _to_lb2, loc, _cur_qty - qty_take), _inv_actor()))
+                          (iid, '%s：%s 共 %d，搬 %d 去 %s（剩 %d）' % (_name, _from_txt2, _cur_qty, qty_take, _to_txt2, _cur_qty - qty_take), _inv_actor()))
                 c.execute("INSERT INTO inventory_logs (item_id, action, detail, actor) VALUES (%s,'move_part',%s,%s)",
                           (_new_id, '%s：由 %s 搬入 %d' % (_name, _cur_loc or '未分類', qty_take), _inv_actor()))
                 split += 1
@@ -6805,10 +6813,18 @@ def inventory_move():
                 continue
             c.execute("""UPDATE inventory_items SET loc=%s, zone=%s, updated_at=NOW(), updated_by=%s
                          WHERE id=%s""", (loc, _zone, _inv_actor(), iid))
-            _from_lb = '82倉' if (_cur_zone or 'WH') == 'WH' else 'CP'
-            _to_lb = '82倉' if _zone == 'WH' else 'CP'
+            _from_txt = _cur_loc or '未分類'
+            if (_cur_zone or 'WH') == 'WH':
+                _from_txt = '82倉 ' + _from_txt
+            elif not re.match(r'^CP', _from_txt, re.I):
+                _from_txt = 'CP ' + _from_txt
+            _to_txt = loc or ''
+            if _zone == 'WH':
+                _to_txt = '82倉 ' + _to_txt
+            elif not re.match(r'^CP', _to_txt, re.I):
+                _to_txt = 'CP ' + _to_txt
             c.execute("INSERT INTO inventory_logs (item_id, action, detail, actor) VALUES (%s, %s, %s, %s)",
-                      (iid, 'move', '%s %s：%s 搬至 %s %s' % (_from_lb, _name, _cur_loc or '未分類', _to_lb, loc), _inv_actor()))
+                      (iid, 'move', '%s：%s 搬至 %s' % (_name, _from_txt, _to_txt), _inv_actor()))
             moved += 1
         conn.commit()
         bust()
