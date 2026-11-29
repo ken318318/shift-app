@@ -8338,8 +8338,8 @@ items: collectItems(),
                 const r = await fetch('/api/my_password', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ old: oldv, new: n1 }) });
                 const d = await r.json();
                 if (!d || d.status !== 'success'){ bad((d && d.message) || '❌ 更改失敗'); return; }
-                if (msg){ msg.style.color = '#2e7d32'; msg.textContent = '✅ 密碼已更新。'; }
-                setTimeout(function(){ window.pwdClose(); }, 900);
+                if (msg){ msg.style.color = '#2e7d32'; msg.textContent = d.message || '✅ 密碼已更新。'; }
+                setTimeout(function(){ window.location.href = '/logout'; }, 1600);
             } catch(e) { bad('❌ 連線失敗'); }
             finally { if (btn){ btn.disabled = false; btn.textContent = '✅ 確定更改'; } }
         };
