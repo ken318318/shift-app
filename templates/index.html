@@ -8466,7 +8466,8 @@ items: collectItems(),
                 for(let n=0;n<maxN;n++){
                     h += '<tr>' + keys.map(function(k,i){
                         const arr = halls[k]||[]; const v = arr[n]||'';
-                        return '<td style="border:'+BD+';background:#ffffff;text-align:center;font-size:12px;padding:3px;height:19px;'+(i===0?'border-left:'+BD2+';':'')+(i===5?'border-right:'+BD2+';':'')+'">' + urEscape(v) + '</td>';
+                        const _bg = v ? '#ffffff' : '#FFE5E5';
+                        return '<td style="border:'+BD+';background:'+_bg+';text-align:center;font-size:12px;padding:3px;height:19px;'+(i===0?'border-left:'+BD2+';':'')+(i===5?'border-right:'+BD2+';':'')+'">' + urEscape(v) + '</td>';
                     }).join('') + '</tr>';
                 }
                 h += '<tr><td colspan="6" style="border:'+BD2+';text-align:center;font-size:12px;font-weight:bold;padding:5px;">Total ' + (d.total||0) + '</td></tr>';
