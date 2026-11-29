@@ -964,7 +964,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-04", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-05", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -1890,6 +1890,31 @@ def _si_write_items(c, record_id, items, source='submit', event_map=None):
         _si_insert(c, record_id, source, key, it2, it2.get('status') or '待處理', _ea, '')
         n += 1
     return n
+
+
+@app.route('/api/diag_cols', methods=['GET'])
+def diag_cols():
+    """管理員：查時間欄位實際類型（排查時區問題用）。"""
+    if session.get('role') != 'admin':
+        return jsonify({'status': 'error'}), 403
+    conn = None
+    try:
+        conn = get_db_connection()
+        c = conn.cursor()
+        c.execute("""SELECT table_name, column_name, data_type
+                     FROM information_schema.columns
+                     WHERE table_name IN ('records','shift_items','audit_logs','inventory_items','inventory_logs')
+                       AND column_name IN ('created_at','event_at','reviewed_at','updated_at','resolved_at')
+                     ORDER BY table_name, column_name""")
+        rows = c.fetchall()
+        return jsonify({'status': 'success',
+                        'cols': [{'t': r[0], 'c': r[1], 'type': r[2]} for r in rows]})
+    except Exception as e:
+        return jsonify({'status': 'error', 'message': str(e)})
+    finally:
+        if conn:
+            try: release_db_connection(conn)
+            except Exception: pass
 
 
 @app.route('/api/draft', methods=['GET', 'POST', 'DELETE'])
