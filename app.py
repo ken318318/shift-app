@@ -962,7 +962,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261129-03", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261129-04", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -5928,6 +5928,65 @@ def _chair_issues_text():
         if is_guest and bad:
             rec['guest_bad'] = True
     return out
+
+
+@app.route('/api/spare_chairs', methods=['GET'])
+def spare_chairs():
+    """Spare Dealer Chair 例表：停運而且 DLR 冇未處理問題嘅椬，按 Hall 1–6 分組。"""
+    if not session.get('logged_in'):
+        return jsonify({'status': 'error', 'message': '請先登入'}), 401
+    lut = _up_table_lookup()
+    bad = _chair_issues()
+    status = {}
+    conn = None
+    try:
+        conn = get_db_connection()
+        c = conn.cursor()
+        c.execute("SELECT table_code, status FROM hall_tables")
+        for code, st in c.fetchall():
+            status[_up_norm(code)] = st or ''
+    except Exception as e:
+        print('Spare 例表讀取台號失敗:', e)
+    finally:
+        if conn:
+            try: release_db_connection(conn)
+            except Exception: pass
+
+    halls = {i: [] for i in range(1, 7)}
+    others = []
+    for code, st in status.items():
+        if st != '停運':
+            continue
+        b = bad.get(code) or {}
+        if b.get('dlr_bad'):
+            continue          # DLR 有未處理問題 → 唔算 spare
+        hp = lut.get(code) or {}
+        h = re.sub(r'(?i)^hall\s*', '', str(hp.get('hall', '') or '').strip())
+        try:
+            hi = int(h)
+        except Exception:
+            hi = None
+        if hi in halls:
+            halls[hi].append(code)
+        else:
+            others.append(code)
+    for k in halls:
+        halls[k].sort()
+    others.sort()
+    total = sum(len(v) for v in halls.values()) + len(others)
+    d = _up_today()
+    label = d
+    try:
+        dt = datetime.datetime.strptime(d, '%Y-%m-%d')
+        mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][dt.month - 1]
+        label = '%d %s %d' % (dt.year, mon, dt.day)
+    except Exception:
+        pass
+    resp = jsonify({'status': 'success', 'date': d, 'label': label,
+                    'halls': {str(k): halls[k] for k in sorted(halls)},
+                    'others': others, 'total': total})
+    resp.headers['Cache-Control'] = 'no-store, max-age=0'
+    return resp
 
 
 @app.route('/api/chair_map', methods=['GET'])
