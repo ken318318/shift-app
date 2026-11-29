@@ -507,6 +507,19 @@
             <textarea class="dlr-note" rows="2" placeholder="備註／事情描述（可留空）" style="width:100%; margin-top:8px; padding:8px; border:1px solid #80cbc4; border-radius:8px; font-size:13px; font-family:inherit; box-sizing:border-box;"></textarea>
         </div>
 
+        <!-- 4a. ST Checking（每月兩日，獨立，預設收起） -->
+        <div class="fold-head" style="margin-top: 14px;" onclick="toggleFold('st-body','st-arrow')">
+            <span>📋 ST Checking（每月兩日）<span id="head-st" style="font-size: 11px; font-weight: normal; color: #2e7d32; margin-left: 6px;"></span></span><span id="st-arrow" class="fold-arrow">▼ 展開</span>
+        </div>
+        <div id="st-body" class="issue-group" style="display: none; background: #e8f5e9; border-color: #a5d6a7; margin-top: 6px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: normal; padding: 4px 0; cursor: pointer;">
+                <input type="checkbox" id="chk-st1" onchange="refreshEquipLabels()" style="width: 18px; height: 18px;"> 已完成 ST Checking（第 1 日）<span id="lbl-st1" style="font-size: 11px; color: #2e7d32; font-weight: bold;"></span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: normal; padding: 4px 0; cursor: pointer;">
+                <input type="checkbox" id="chk-st2" onchange="refreshEquipLabels()" style="width: 18px; height: 18px;"> 已完成 ST Checking（第 2 日）<span id="lbl-st2" style="font-size: 11px; color: #2e7d32; font-weight: bold;"></span>
+            </label>
+        </div>
+
         <!-- 4b. Sound Bar 檢測（獨立，預設收起） -->
         <div class="fold-head" style="margin-top: 14px;" onclick="toggleFold('soundbar-body','soundbar-arrow')">
             <span>🔊 Sound Bar 檢測（每月一次）<span id="head-soundbar" style="font-size: 11px; font-weight: normal; color: #1565c0; margin-left: 6px;"></span></span><span id="soundbar-arrow" class="fold-arrow">▼ 展開</span>
@@ -1367,6 +1380,8 @@ function setSubmitting(on) {
             d.guest = collectFeedback('guest');
             d.dlr = collectFeedback('dlr');
             d.soundbar = !!((document.getElementById('chk-soundbar') || {}).checked);
+            d.stcheck1 = !!((document.getElementById('chk-st1') || {}).checked);
+            d.stcheck2 = !!((document.getElementById('chk-st2') || {}).checked);
             d.fire15 = !!((document.getElementById('chk-fire15') || {}).checked);
             d.fire30 = !!((document.getElementById('chk-fire30') || {}).checked);
             d.wifi1 = !!((document.getElementById('chk-wifi1') || {}).checked);
@@ -1571,6 +1586,8 @@ function setSubmitting(on) {
             applyFeedback('guest', d.guest);
             applyFeedback('dlr', d.dlr);
             const _cbSb = document.getElementById('chk-soundbar'); if (_cbSb) _cbSb.checked = !!d.soundbar;
+            const _cbSt1 = document.getElementById('chk-st1'); if (_cbSt1) _cbSt1.checked = !!d.stcheck1;
+            const _cbSt2 = document.getElementById('chk-st2'); if (_cbSt2) _cbSt2.checked = !!d.stcheck2;
             const _cbF15 = document.getElementById('chk-fire15'); if (_cbF15) _cbF15.checked = !!d.fire15;
             const _cbF30 = document.getElementById('chk-fire30'); if (_cbF30) _cbF30.checked = !!d.fire30;
             const _cbW1 = document.getElementById('chk-wifi1'); if (_cbW1) _cbW1.checked = !!d.wifi1;
@@ -2094,7 +2111,7 @@ function setSubmitting(on) {
     }
 
     // ===== 設備檢查：Sound Bar（每月一次）、消防（每月 15／30 日）=====
-    let MONTHLY = { soundbar: { done: false, date: '' }, fire15: { done: false, date: '' }, fire30: { done: false, date: '' },
+    let MONTHLY = { st1: { done: false, date: '' }, st2: { done: false, date: '' }, soundbar: { done: false, date: '' }, fire15: { done: false, date: '' }, fire30: { done: false, date: '' },
                     wifi1: { done: false, date: '' }, wifi15: { done: false, date: '' } };
     let MONTHLY_LOADED = false;
 
@@ -2103,6 +2120,8 @@ function setSubmitting(on) {
         try {
             const d = await fetch('/api/monthly_checks', { cache: 'no-store' }).then(function (r) { return r.json(); });
             MONTHLY = {
+                st1: d.st1 || {},
+                st2: d.st2 || {},
                 soundbar: d.soundbar || {},
                 fire15: d.fire15 || {},
                 fire30: d.fire30 || {},
@@ -2121,6 +2140,8 @@ function setSubmitting(on) {
 
     // 五個檢查項目：[勾選格, 標籤, MONTHLY key, 已做文字, 未做文字, DB 欄位]
     const MONTHLY_FIELDS = [
+        ['chk-st1', 'lbl-st1', 'st1', 'ST Checking 第1日已做', 'ST Checking 第1日未做', 'stcheck1'],
+        ['chk-st2', 'lbl-st2', 'st2', 'ST Checking 第2日已做', 'ST Checking 第2日未做', 'stcheck2'],
         ['chk-soundbar', 'lbl-soundbar', 'soundbar', 'Sound Bar 本月已檢測', 'Sound Bar 本月尚未檢測', 'soundbar'],
         ['chk-fire15', 'lbl-fire15', 'fire15', '本月15號已檢查', '本月15號尚未檢查', 'firecheck15'],
         ['chk-fire30', 'lbl-fire30', 'fire30', '本月30號已檢查', '本月30號尚未檢查', 'firecheck30'],
@@ -2156,6 +2177,8 @@ function setSubmitting(on) {
         const m = MONTHLY || {};
         const sb = document.getElementById('head-soundbar');
         if (sb) sb.textContent = (m.soundbar && m.soundbar.done) ? '本月已檢測' : '本月尚未檢測';
+        const sh = document.getElementById('head-st');
+        if (sh) sh.textContent = '本月 ' + ((m.st1 && m.st1.done) ? 1 : 0) + ((m.st2 && m.st2.done) ? 1 : 0) + '/2 日';
         const fh = document.getElementById('head-fire');
         if (fh) fh.textContent = ((m.fire15 && m.fire15.done) ? '15✅' : '15—') + ' ' + ((m.fire30 && m.fire30.done) ? '30✅' : '30—');
         const wh = document.getElementById('head-wifi');
@@ -3468,6 +3491,8 @@ async function loadPendingIssues() {
                         rows.push('<div style="display:flex; flex-wrap:nowrap; align-items:center; gap:5px; padding-top:6px; border-top:1px solid #dbe7f5; overflow:hidden;">'
                             + '<span style="font-weight:bold; white-space:nowrap; font-size:11.5px;">🛠️ 本月檢查：</span>'
                             + (_sbOk ? _chip(true, 'Sound Bar 已檢測') : _chip(false, 'Sound Bar 尚未檢測'))
+                            + ((_m.st1 && _m.st1.done) ? _chip(true, 'ST 第1日') : _chip(false, 'ST 第1日'))
+                            + ((_m.st2 && _m.st2.done) ? _chip(true, 'ST 第2日') : _chip(false, 'ST 第2日'))
                             + '</div>');
                         // 冇紀錄值時：本月已完成 → 已做；檢查日已到／已過 → 尚未做；未到檢查日 → 唔顯示
                         // 兩行顯示：第一行項目（例：消防 15 號），第二行狀態（已檢查／尚未檢查）
@@ -4584,6 +4609,8 @@ bgm: detOn('bgm') ? document.getElementById('bgm').value : "",
 checklist: detOn('nfc') ? checklistString : "",
             shift_day: SHIFT_DAY || null,
             soundbar: equipValue('chk-soundbar', '已檢測'),
+            stcheck1: equipValue('chk-st1', '已做', 'stcheck1'),
+            stcheck2: equipValue('chk-st2', '已做', 'stcheck2'),
             firecheck15: equipValue('chk-fire15', '已檢查', 'firecheck15'),
             firecheck30: equipValue('chk-fire30', '已檢查', 'firecheck30'),
             wifi1: equipValue('chk-wifi1', '已檢測', 'wifi1'),
