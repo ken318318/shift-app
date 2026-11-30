@@ -982,7 +982,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-14", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-15", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -3464,6 +3464,29 @@ def pending_item_status():
                 if mid:
                     break
         if changed:
+            _manual_save(lst)
+        elif has_key and any(x in status for x in ('已處理', '已完成', '已解決')):
+            # 由清單直接改成「已處理」：建手動鏡像，令該項喺「已處理」仍然見到（同 /complete 一致）
+            _row = None
+            try:
+                _c2 = get_db_connection()
+                _cur2 = _c2.cursor()
+                _cur2.execute("""SELECT type, code, category, problem, detail, note, display,
+                                        to_char(MIN(event_at) AT TIME ZONE 'Asia/Macau', 'YYYY-MM-DD')
+                                 FROM shift_items WHERE item_key = %s
+                                 GROUP BY type, code, category, problem, detail, note, display
+                                 ORDER BY 1 LIMIT 1""", (key,))
+                _row = _cur2.fetchone()
+                release_db_connection(_c2)
+            except Exception as _e:
+                print('mirror query failed:', _e)
+            lst.append({'id': str(int(time.time() * 1000)), 'key': key,
+                        'date': (_row[7] if _row and _row[7] else _up_today()),
+                        'category': (_row[2] if _row else ''),
+                        'problem': (_row[4] if _row else ''),
+                        'code': (_row[1] if _row else ''),
+                        'note': (_row[5] if _row else ''),
+                        'status': '已處理', 'created_at': _up_today(), 'from_list': True})
             _manual_save(lst)
         bust()
         try:
