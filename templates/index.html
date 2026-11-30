@@ -998,6 +998,7 @@
             let pending = 0;
             const SKIP = [/\/api\/record_items\//, /\/api\/get_auth_status/, /healthz/];
             function shouldShow(url, method) {
+                if (/\/api\/draft(\?|$)/.test(url)) return false;   // 草稿自動存：唔好出全畫面轉圈
                 if (method !== 'GET') return true;
                 for (let i = 0; i < SKIP.length; i++) { if (SKIP[i].test(url)) return false; }
                 return url.indexOf('/api/') >= 0;
@@ -1386,6 +1387,10 @@ function setSubmitting(on) {
             d.fire30 = !!((document.getElementById('chk-fire30') || {}).checked);
             d.wifi1 = !!((document.getElementById('chk-wifi1') || {}).checked);
             d.wifi15 = !!((document.getElementById('chk-wifi15') || {}).checked);
+            // 草稿要記住黃框已打勾嘅項目（還原草稿時唔需要重新剔）
+            d.pending = Array.from(document.querySelectorAll('.pending-checkbox'))
+                .filter(function (cb) { return cb.checked && cb.getAttribute('data-key'); })
+                .map(function (cb) { return cb.getAttribute('data-key'); });
             d._ts = Date.now();
             localStorage.setItem(draftKey(), JSON.stringify(d));
             try { if (window.draftPushSoon) window.draftPushSoon(); } catch (e) {}
@@ -1421,6 +1426,7 @@ function setSubmitting(on) {
 
     function loadDraft() {
         DRAFT_DAY = null;
+        window.__draftPending = null;
         let data = localStorage.getItem(draftKey());
         // 跨裝置：首次載入時與伺服器草稿比較，伺服器較新就用它
         if (!window.__draftPulled) {
@@ -1458,11 +1464,13 @@ function setSubmitting(on) {
         if (!data) return;
         try {
             let d = JSON.parse(data);
+            window.__draftPending = Array.isArray(d.pending) ? d.pending : null;
             let hasData = (d.notes && String(d.notes).trim()) || (d.follower && d.follower.length) || 
                           (d.luxIssue && d.luxIssue.length) || (d.tempIssue && d.tempIssue.length) || 
                           (d.bgmIssue && d.bgmIssue.length) || (d.nfcIssue && d.nfcIssue.length) || 
                           (d.venue && d.venue.some(v => v.cat || v.locs.length)) ||
-                          (Array.isArray(d.sunday) && d.sunday.length > 0);
+                          (Array.isArray(d.sunday) && d.sunday.length > 0) ||
+                          (window.__draftPending && window.__draftPending.length);
             if (!hasData) return;
             
             if (d.staffName) document.getElementById('staffName').value = d.staffName;
@@ -2883,6 +2891,16 @@ async function loadPendingIssues() {
     if (homeC) homeC.style.display = 'block';
     if (homeT) homeT.innerHTML = _titleText.replace('（點擊展開剔選）', '');
     if (homeL) homeL.innerHTML = html.replace(/<input[^>]*>/g, '');
+
+    // 草稿還原：回復黃框已打勾嘅項目（只需套用一次）
+    if (window.__draftPending && window.__draftPending.length) {
+        const _pk = window.__draftPending;
+        listDiv.querySelectorAll('.pending-checkbox').forEach(function (cb) {
+            if (_pk.indexOf(cb.getAttribute('data-key')) >= 0) cb.checked = true;
+        });
+        listDiv.querySelectorAll('.pending-card').forEach(function (card) { updatePendingCardState(card); });
+        window.__draftPending = null;
+    }
 
 }
 
