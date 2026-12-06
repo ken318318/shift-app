@@ -982,7 +982,7 @@ def access_info():
 
 @app.route('/healthz')
 def healthz():
-    return "ok v20261130-15", 200, {'Content-Type': 'text/plain'}
+    return "ok v20261130-16", 200, {'Content-Type': 'text/plain'}
 
 
 @app.before_request
@@ -5468,21 +5468,25 @@ def delete_hall_table():
         return jsonify({'status': 'error', 'message': '⚠️ 只有管理員可以刪除台號。'})
     data = request.json or {}
     rid = data.get('id')
-    if not rid:
+    code_in = (data.get('table_code') or '').strip().upper()
+    if not rid and not code_in:
         return jsonify({'status': 'error', 'message': '❌ 找不到台號。'})
     conn = None
     try:
         conn = get_db_connection()
         c = conn.cursor()
-        c.execute("SELECT table_code FROM hall_tables WHERE id = %s", (rid,))
+        if rid:
+            c.execute("SELECT id, table_code FROM hall_tables WHERE id = %s", (rid,))
+        else:
+            c.execute("SELECT id, table_code FROM hall_tables WHERE UPPER(table_code) = %s", (code_in,))
         row = c.fetchone()
         if not row:
             return jsonify({'status': 'error', 'message': '❌ 找不到該台號。'})
-        c.execute("DELETE FROM hall_tables WHERE id = %s", (rid,))
+        c.execute("DELETE FROM hall_tables WHERE id = %s", (row[0],))
         conn.commit()
-        log_action('刪除台號', row[0])
+        log_action('刪除台號', row[1])
         bust()
-        return jsonify({'status': 'success', 'message': '✅ 已刪除台號 %s。' % row[0]})
+        return jsonify({'status': 'success', 'message': '✅ 已刪除台號 %s。' % row[1]})
     except Exception as e:
         print('刪除台號失敗:', e)
         if conn: conn.rollback()
@@ -6233,6 +6237,8 @@ def chair_map_get():
     for cell in layout.get('cells', []):
         code = cell.get('code') or ''
         key = _up_norm(code)
+        if key and key not in hall_status:
+            continue          # 台號已喺 hall_tables 刪除 → 櫈況圖唔再顯示
         st = hall_status.get(key, '營運') if key else ''
         iss = issues.get(key, {}) if key else {}
         stand = bool(key) and code.upper().startswith(('RL', 'DS'))   # 企位只有 DS／RL
