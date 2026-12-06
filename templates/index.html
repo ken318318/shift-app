@@ -774,6 +774,27 @@
                 <button type="button" onclick="cmResetDraft()" style="flex:1; padding:11px; border:none; border-radius:8px; background:#eceff1; color:#455a64; font-size:13px; font-weight:bold;">取消改動</button>
             </div>
             <div id="cm-event-msg" style="font-size:12px; color:#d32f2f; margin-top:6px; min-height:16px;"></div>
+            <details id="cm-manage" style="margin-top:12px; border-top:1px dashed #ddd; padding-top:10px;">
+                <summary style="cursor:pointer; font-size:12.5px; font-weight:bold; color:#455a64;">🗂 新增／刪除台（管理員）</summary>
+                <div style="margin-top:8px;">
+                    <div style="font-size:12px; font-weight:bold; color:#2e7d32; margin-bottom:4px;">➕ 新增台</div>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                        <input id="cm-add-code" placeholder="台號 e.g. NB2001" style="flex:1 1 42%; padding:8px; border:1px solid #ccc; border-radius:8px; font-size:13px;">
+                        <input id="cm-add-hall" placeholder="Hall" style="flex:0 0 22%; padding:8px; border:1px solid #ccc; border-radius:8px; font-size:13px;">
+                        <input id="cm-add-pit" placeholder="Pit" inputmode="numeric" style="flex:0 0 22%; padding:8px; border:1px solid #ccc; border-radius:8px; font-size:13px;">
+                    </div>
+                    <div style="display:flex; gap:6px; margin-top:6px;">
+                        <select id="cm-add-status" style="flex:1; padding:8px; border:1px solid #ccc; border-radius:8px; font-size:13px;"><option>營運</option><option>停運</option></select>
+                        <button type="button" onclick="cmAddTable()" style="padding:8px 14px; border:none; border-radius:8px; background:#2e7d32; color:#fff; font-size:13px; font-weight:bold;">新增</button>
+                    </div>
+                    <div style="font-size:12px; font-weight:bold; color:#b71c1c; margin:12px 0 4px;">🗑 刪除台</div>
+                    <div style="display:flex; gap:6px;">
+                        <input id="cm-del-code" placeholder="台號 e.g. NB10313" style="flex:1; padding:8px; border:1px solid #ccc; border-radius:8px; font-size:13px;">
+                        <button type="button" onclick="cmDelTable()" style="padding:8px 14px; border:none; border-radius:8px; background:#d32f2f; color:#fff; font-size:13px; font-weight:bold;">刪除</button>
+                    </div>
+                    <div id="cm-manage-msg" style="font-size:12px; margin-top:8px; min-height:16px;"></div>
+                </div>
+            </details>
         </div>
     </div>
 
@@ -5316,6 +5337,55 @@ items: collectItems(),
         if (msg) msg.textContent = '';
         cmSetModeChanged();
     }
+
+    // ===== 新增／刪除台（管理員）=====
+    async function cmAddTable() {
+        const code = (document.getElementById('cm-add-code').value || '').trim().toUpperCase();
+        const hall = (document.getElementById('cm-add-hall').value || '').trim();
+        const pit = (document.getElementById('cm-add-pit').value || '').trim();
+        const status = document.getElementById('cm-add-status').value;
+        const msg = document.getElementById('cm-manage-msg');
+        msg.style.color = '#c62828';
+        if (!code || !hall || !pit) { msg.textContent = '請填台號、Hall、Pit'; return; }
+        try {
+            const r = await fetch('/api/hall_tables/add', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ table_code: code, hall: hall, pit: pit, status: status })
+            });
+            const d = await r.json();
+            msg.style.color = (d && d.status === 'success') ? '#2e7d32' : '#c62828';
+            msg.textContent = (d && d.message) || '';
+            if (d && d.status === 'success') {
+                document.getElementById('cm-add-code').value = '';
+                await loadChairMap(true);
+            }
+        } catch (e) { msg.textContent = '連線失敗'; }
+    }
+
+    async function cmDelTable() {
+        const code = (document.getElementById('cm-del-code').value || '').trim().toUpperCase();
+        const msg = document.getElementById('cm-manage-msg');
+        msg.style.color = '#c62828';
+        if (!code) { msg.textContent = '請填台號'; return; }
+        if (!confirm('確定刪除台號 ' + code + '？\n\n刪除後會由櫈況圖移除。')) return;
+        try {
+            const r = await fetch('/api/hall_tables/delete', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ table_code: code })
+            });
+            const d = await r.json();
+            msg.style.color = (d && d.status === 'success') ? '#2e7d32' : '#c62828';
+            msg.textContent = (d && d.message) || '';
+            if (d && d.status === 'success') {
+                document.getElementById('cm-del-code').value = '';
+                await loadChairMap(true);
+            }
+        } catch (e) { msg.textContent = '連線失敗'; }
+    }
+    (function () {
+        const box = document.getElementById('cm-manage');
+        if (box && document.body.getAttribute('data-admin') !== 'true') box.style.display = 'none';
+    })();
 
     function cmCloseEventPicker() {
         const el = document.getElementById('cm-eventbox');
